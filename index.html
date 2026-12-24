@@ -22,10 +22,11 @@
       }
       #controls :is(button, input, select) { font: inherit; }
       #play { min-width: 5em; }
-      #spell, #sign { display: contents; }
+      #sentence, #spell, #sign { display: contents; }
+      #notation { width: 20em; }
       #word { width: 10em; }
       #speed-value { display: inline-block; min-width: 2em; }
-      #letter { min-width: 1.2em; font-size: 24px; line-height: 1; font-weight: 600; text-align: center; }
+      #current { min-width: 1.2em; font-size: 24px; line-height: 1; font-weight: 600; text-align: center; }
     </style>
   </head>
   <body>
@@ -33,6 +34,10 @@
     <div id="controls">
       <button id="play" type="button" disabled>Play test clip</button>
       <label><input id="loop" type="checkbox" /> Loop</label>
+      <form id="sentence">
+        <label>ASL gloss <input id="notation" type="text" autocomplete="off" spellcheck="false" value="HELLO MY NAME fs:JOHN" /></label>
+        <button id="sentence-button" type="submit" disabled>Sign sentence</button>
+      </form>
       <form id="sign">
         <label>Sign <select id="gloss"></select></label>
         <button id="sign-button" type="submit" disabled>Sign</button>
@@ -43,7 +48,7 @@
         <label>Double letters <select id="doubles"></select></label>
         <button id="spell-button" type="submit" disabled>Spell</button>
       </form>
-      <output id="letter" aria-label="Letter being signed"></output>
+      <output id="current" aria-label="Sign or letter on show"></output>
     </div>
     <div id="status" role="status"></div>
     <script type="module" src="/src/main.ts"></script>

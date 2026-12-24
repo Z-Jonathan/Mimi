@@ -20,6 +20,7 @@ import {
   setRestPose,
 } from './avatar/loadAvatar';
 import { MotionPlayer } from './avatar/motionPlayer';
+import { parseNotation } from './gloss/parseNotation';
 import type { Clip } from './motion/clip';
 import {
   DEFAULT_LETTERS_PER_SECOND,
@@ -28,8 +29,10 @@ import {
   MAX_LETTERS_PER_SECOND,
   MIN_LETTERS_PER_SECOND,
   type DoubleLetterStyle,
+  type FingerspellOptions,
 } from './motion/fingerspell';
-import { loadClip, loadLetterClips, loadSignList } from './motion/loadClip';
+import { loadClip, loadLetterClips, loadSentenceClips, loadSignList } from './motion/loadClip';
+import { sequence } from './motion/sequencer';
 import type { Timeline } from './motion/timeline';
 
 const DEFAULT_AVATAR = 'AvatarSample_A';
@@ -38,6 +41,9 @@ const TEST_CLIP_URL = '/clips/TEST-MOTION.json';
 const canvas = document.querySelector<HTMLCanvasElement>('#app')!;
 const playButton = document.querySelector<HTMLButtonElement>('#play')!;
 const loopBox = document.querySelector<HTMLInputElement>('#loop')!;
+const sentenceForm = document.querySelector<HTMLFormElement>('#sentence')!;
+const notationInput = document.querySelector<HTMLInputElement>('#notation')!;
+const sentenceButton = document.querySelector<HTMLButtonElement>('#sentence-button')!;
 const signForm = document.querySelector<HTMLFormElement>('#sign')!;
 const glossSelect = document.querySelector<HTMLSelectElement>('#gloss')!;
 const signButton = document.querySelector<HTMLButtonElement>('#sign-button')!;
@@ -47,7 +53,7 @@ const speedInput = document.querySelector<HTMLInputElement>('#speed')!;
 const speedValue = document.querySelector<HTMLSpanElement>('#speed-value')!;
 const doublesSelect = document.querySelector<HTMLSelectElement>('#doubles')!;
 const spellButton = document.querySelector<HTMLButtonElement>('#spell-button')!;
-const letterEl = document.querySelector<HTMLOutputElement>('#letter')!;
+const currentEl = document.querySelector<HTMLOutputElement>('#current')!;
 const statusEl = document.querySelector<HTMLDivElement>('#status')!;
 
 function showStatus(message: string, kind: 'info' | 'error' = 'info'): void {
@@ -83,8 +89,8 @@ resize();
 
 let vrm: VRM | undefined;
 const player = new MotionPlayer();
-/** The word being spelled, if that is what the player is playing. */
-let spelling: Timeline | null = null;
+/** The timeline being played. Null when the player has a single clip or nothing. */
+let timeline: Timeline | null = null;
 const clock = new Clock();
 renderer.setAnimationLoop(() => {
   const delta = clock.getDelta();
@@ -93,32 +99,54 @@ renderer.setAnimationLoop(() => {
     vrm.update(delta);
   }
   playButton.textContent = player.playing ? 'Stop' : 'Play test clip';
-  letterEl.textContent = currentLetter();
+  currentEl.textContent = currentSign();
   renderer.render(scene, camera);
 });
 
-function currentLetter(): string {
+/** The sign or letter on show right now. */
+function currentSign(): string {
   const frame = player.frame;
-  if (!spelling || frame === null) return '';
-  const segment = spelling.segments.find((s) => s.start <= frame && frame <= s.end);
-  return segment?.gloss.replace('FS-', '') ?? '';
+  if (!timeline || frame === null) return '';
+  const segment = timeline.segments.find((s) => s.start <= frame && frame <= s.end);
+  return segment?.gloss.replace(/^FS-/, '') ?? '';
+}
+
+const spellingOptions = (): FingerspellOptions => ({
+  lettersPerSecond: speedInput.valueAsNumber,
+  doubles: doublesSelect.value as DoubleLetterStyle,
+});
+
+function playTimeline(next: Timeline): void {
+  timeline = next;
+  player.play(next, { loop: loopBox.checked });
+
+  const unreviewed = next.segments.filter((s) => !s.reviewed).map((s) => s.gloss);
+  showStatus(
+    unreviewed.length > 0
+      ? `Not reviewed by a signer: ${[...new Set(unreviewed)].join(', ')}`
+      : 'Every sign and letter here has been reviewed by a signer.',
+  );
 }
 
 async function spell(): Promise<void> {
   const word = wordInput.value;
-  const timeline = fingerspell(word, await loadLetterClips(word), {
-    lettersPerSecond: speedInput.valueAsNumber,
-    doubles: doublesSelect.value as DoubleLetterStyle,
-  });
-  spelling = timeline;
-  player.play(timeline, { loop: loopBox.checked });
+  playTimeline(fingerspell(word, await loadLetterClips(word), spellingOptions()));
+}
 
-  const unreviewed = timeline.segments.filter((s) => !s.reviewed).map((s) => s.gloss);
-  showStatus(
-    unreviewed.length > 0
-      ? `Not reviewed by a signer: ${[...new Set(unreviewed)].join(', ')}`
-      : 'Every letter here has been reviewed by a signer.',
-  );
+async function signSentence(): Promise<void> {
+  const sentences = parseNotation(notationInput.value);
+  playTimeline(sequence(sentences, await loadSentenceClips(sentences), spellingOptions()));
+}
+
+function enableSentences(): void {
+  sentenceForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    signSentence().catch((err: unknown) => {
+      player.stop();
+      showStatus(err instanceof Error ? err.message : String(err), 'error');
+    });
+  });
+  sentenceButton.disabled = false;
 }
 
 function enableSpelling(): void {
@@ -141,7 +169,7 @@ function enableSpelling(): void {
 
 async function sign(): Promise<void> {
   const clip = await loadClip(`/clips/${glossSelect.value}.json`);
-  spelling = null;
+  timeline = null;
   player.play(clip, { loop: loopBox.checked });
   showStatus(
     [
@@ -170,7 +198,7 @@ function enableControls(clip: Clip): void {
   playButton.addEventListener('click', () => {
     if (player.playing) player.stop();
     else {
-      spelling = null;
+      timeline = null;
       player.play(clip, { loop: loopBox.checked });
     }
   });
@@ -203,6 +231,7 @@ async function start(): Promise<void> {
   enableControls(clip);
   enableSigns(await loadSignList());
   enableSpelling();
+  enableSentences();
 
   for (const w of warnings) console.warn(`[face] ${w}`);
   showStatus(

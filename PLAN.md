@@ -38,6 +38,7 @@ Stages talk to each other only through the three formats below.
 }
 ```
 
+- One object is one sentence. The sequencer takes a list of them.
 - Fingerspelled words use `{ "fs": "JOHN" }` instead of `gloss`.
 - `en` (optional) is the English word a sign came from. If the gloss isn't in the dictionary, it gets fingerspelled.
 - `face[].from` / `to` are indices into `signs`, **both inclusive**. `fs` entries count as indices.
@@ -186,7 +187,9 @@ This file connects the avatar-independent formats to one specific model. Swappin
 5. **Sequencer.**
    - Gloss JSON → motion timeline.
    - Trim each clip to `in`/`out`, blend about 150 ms between signs, and return to the rest pose between sentences.
-   - Includes a parser for the demo notation (`HELLO MY NAME fs:JOHN` → gloss JSON) in `src/gloss/`.
+   - A join that turns an arm a long way takes longer than 150 ms, so that no arm joint exceeds 15° per frame (the recorded signs mostly peak at 4–14°). NAME → J takes about 0.4 s. Provisional, to be checked by a signer.
+   - A sign that isn't in the dictionary is an error. `face` tags are also an error until milestone 6, so grammar is never dropped silently.
+   - Includes a parser for the demo notation (`HELLO MY NAME fs:JOHN` → gloss JSON) in `src/gloss/`. A period ends a sentence. Lowercase words are refused, so English isn't signed word for word.
 6. **Facial grammar.**
    - Turn `face` tags into timeline `faceTags`.
    - The avatar stage applies them through the face file plus the head-movement layer, and applies `clipFace` through the face file's `arkit` section.

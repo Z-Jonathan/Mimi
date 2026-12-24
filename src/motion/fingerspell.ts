@@ -2,6 +2,7 @@ import type { VRMHumanBoneName } from '@pixiv/three-vrm';
 import { Quaternion, Vector3 } from 'three';
 import { samplePose } from '../avatar/motionPlayer';
 import { REST_POSE, type Pose, type Quat } from '../avatar/restPose';
+import { posesBetween, REST_BLEND_FRAMES } from './blend';
 import { FPS, type Clip } from './clip';
 import type { Segment, Timeline } from './timeline';
 
@@ -26,8 +27,6 @@ export class FingerspellError extends Error {
   override name = 'FingerspellError';
 }
 
-/** Frames to raise the hand from rest, and to lower it again. */
-const REST_BLEND_FRAMES = 12;
 /** Share of a letter's time spent changing handshape, and its upper limit in frames. */
 const CHANGE_SHARE = 0.4;
 const MAX_CHANGE_FRAMES = 6;
@@ -49,10 +48,6 @@ export function lettersOf(word: string): string[] {
 
 export const letterGloss = (letter: string): string => `FS-${letter}`;
 
-const ease = (t: number): number => t * t * (3 - 2 * t);
-
-const blend = (a: Pose, b: Pose, t: number): Pose => samplePose({ fps: 1, frames: [a, b] }, t);
-
 /** Swings the right arm about the shoulder while the hand keeps facing the same way. */
 function swingArm(pose: Pose, swing: Quaternion): Pose {
   const read = (bone: VRMHumanBoneName) =>
@@ -68,17 +63,18 @@ function swingArm(pose: Pose, swing: Quaternion): Pose {
 const samePose = (a: Pose, b: Pose): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /**
- * Spells `word` as a motion timeline that starts and ends at rest.
+ * The letters of `word` joined together, from the first letter's handshape to
+ * the last one's, with no way in from rest or back.
  * `clips` maps glosses (`FS-A` … `FS-Z`) to letter clips.
  *
  * Still letters take 1 / lettersPerSecond each. J and Z play their whole
  * movement, so they take longer.
  */
-export function fingerspell(
+export function spellLetters(
   word: string,
   clips: ReadonlyMap<string, Clip>,
   options: FingerspellOptions = {},
-): Timeline {
+): Pick<Timeline, 'frames' | 'segments'> {
   const { lettersPerSecond: speed = DEFAULT_LETTERS_PER_SECOND, doubles = 'slide' } = options;
   if (!(speed >= MIN_LETTERS_PER_SECOND && speed <= MAX_LETTERS_PER_SECOND)) {
     throw new FingerspellError(
@@ -89,19 +85,8 @@ export function fingerspell(
   const letterFrames = Math.round(FPS / speed);
   const changeFrames = Math.min(Math.round(letterFrames * CHANGE_SHARE), MAX_CHANGE_FRAMES);
 
-  const frames: Pose[] = [{ ...REST_POSE }];
+  const frames: Pose[] = [];
   const segments: Segment[] = [];
-
-  /** Adds `count` frames from the last pose to `to`, not including either end. */
-  const change = (to: Pose, count: number, via?: Pose): void => {
-    const from = frames[frames.length - 1]!;
-    for (let i = 1; i <= count; i++) {
-      const t = i / (count + 1);
-      if (!via) frames.push(blend(from, to, ease(t)));
-      else if (t < 0.5) frames.push(blend(from, via, ease(t * 2)));
-      else frames.push(blend(via, to, ease(t * 2 - 1)));
-    }
-  };
 
   let slides = 0;
   letters.forEach((letter, i) => {
@@ -119,7 +104,7 @@ export function fingerspell(
     let held = first;
     for (let n = 0; n < slides; n++) held = swingArm(held, SLIDE);
     const via = doubled && doubles === 'bounce' ? swingArm(held, BOUNCE) : undefined;
-    change(held, i === 0 ? REST_BLEND_FRAMES : changeFrames, via);
+    if (i > 0) frames.push(...posesBetween(frames[frames.length - 1]!, held, changeFrames, via));
 
     const start = frames.length;
     if (moves) {
@@ -129,12 +114,29 @@ export function fingerspell(
         frames.push(samplePose({ fps: sign.length - 1, frames: sign }, f / count));
       }
     } else {
-      for (let f = changeFrames; f < letterFrames; f++) frames.push(blend(held, held, 0));
+      for (let f = changeFrames; f < letterFrames; f++) frames.push(held);
     }
     segments.push({ gloss, start, end: frames.length - 1, reviewed: clip.reviewed });
   });
 
-  change(REST_POSE, REST_BLEND_FRAMES);
-  frames.push({ ...REST_POSE });
+  return { frames, segments };
+}
+
+/** Spells `word` on its own, as a motion timeline that starts and ends at rest. */
+export function fingerspell(
+  word: string,
+  clips: ReadonlyMap<string, Clip>,
+  options: FingerspellOptions = {},
+): Timeline {
+  const spelled = spellLetters(word, clips, options);
+  const frames: Pose[] = [
+    { ...REST_POSE },
+    ...posesBetween(REST_POSE, spelled.frames[0]!, REST_BLEND_FRAMES),
+    ...spelled.frames,
+    ...posesBetween(spelled.frames[spelled.frames.length - 1]!, REST_POSE, REST_BLEND_FRAMES),
+    { ...REST_POSE },
+  ];
+  const offset = 1 + REST_BLEND_FRAMES;
+  const segments = spelled.segments.map((s) => ({ ...s, start: s.start + offset, end: s.end + offset }));
   return { fps: FPS, frames, clipFace: frames.map(() => ({})), faceTags: [], segments };
 }
