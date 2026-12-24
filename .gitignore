@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+data/raw/
+
+# Avatar models are not committed until their license is recorded in data/LICENSES.md
+# and allows redistribution.
+public/avatars/*.vrm
+
+.DS_Store

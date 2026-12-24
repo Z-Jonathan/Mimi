@@ -1,0 +1,96 @@
+import type { VRM } from '@pixiv/three-vrm';
+import {
+  AmbientLight,
+  Clock,
+  DirectionalLight,
+  PerspectiveCamera,
+  Scene,
+  SRGBColorSpace,
+  WebGLRenderer,
+} from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { findUnknownTargets, findUnmappedTags } from './avatar/faceMapping';
+import {
+  avatarUrls,
+  loadAvatar,
+  loadFaceMapping,
+  metaVersionOf,
+  morphNames,
+  setRestPose,
+} from './avatar/loadAvatar';
+
+const DEFAULT_AVATAR = 'AvatarSample_A';
+
+const canvas = document.querySelector<HTMLCanvasElement>('#app')!;
+const statusEl = document.querySelector<HTMLDivElement>('#status')!;
+
+function showStatus(message: string, kind: 'info' | 'error' = 'info'): void {
+  statusEl.textContent = message;
+  statusEl.classList.toggle('error', kind === 'error');
+}
+
+const renderer = new WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.outputColorSpace = SRGBColorSpace;
+
+const scene = new Scene();
+scene.add(new AmbientLight(0xffffff, 0.8));
+const key = new DirectionalLight(0xffffff, 1.6);
+key.position.set(1, 2, 2);
+scene.add(key);
+
+// Framed on the signing space: head down to the waist.
+const camera = new PerspectiveCamera(30, 1, 0.1, 20);
+camera.position.set(0, 1.25, 2.2);
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 1.2, 0);
+controls.update();
+
+function resize(): void {
+  const { clientWidth: w, clientHeight: h } = canvas;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+let vrm: VRM | undefined;
+const clock = new Clock();
+renderer.setAnimationLoop(() => {
+  const delta = clock.getDelta();
+  vrm?.update(delta);
+  renderer.render(scene, camera);
+});
+
+async function start(): Promise<void> {
+  const name = new URLSearchParams(location.search).get('avatar') ?? DEFAULT_AVATAR;
+  const urls = avatarUrls(name);
+  showStatus(`Loading ${name}…`);
+
+  vrm = await loadAvatar(urls.model);
+  setRestPose(vrm);
+  scene.add(vrm.scene);
+
+  const warnings: string[] = [];
+  const mapping = await loadFaceMapping(urls.face);
+  const unmapped = findUnmappedTags(mapping);
+  if (unmapped.length > 0) warnings.push(`Face tags with no brow mapping yet: ${unmapped.join(', ')}`);
+  const morphs = morphNames(vrm.scene);
+  const loaded = vrm;
+  const unknown = findUnknownTargets(mapping, {
+    morph: (m) => morphs.has(m),
+    expression: (e) => loaded.expressionManager?.getExpression(e) != null,
+  });
+  if (unknown.length > 0) warnings.push(`Face file names things this avatar lacks: ${unknown.join(', ')}`);
+
+  for (const w of warnings) console.warn(`[face] ${w}`);
+  showStatus(
+    [`${name} loaded (VRM ${metaVersionOf(vrm) === '0' ? '0.x' : '1.0'}).`, ...warnings].join('\n'),
+  );
+}
+
+start().catch((err: unknown) => {
+  console.error(err);
+  showStatus(err instanceof Error ? err.message : String(err), 'error');
+});

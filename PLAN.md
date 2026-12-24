@@ -1,0 +1,239 @@
+# PLAN.md: Signing the reply back (part 3)
+
+## Goal
+
+Given a reply in English text, a VRM avatar in the browser signs it in ASL, with hands, body and facial grammar.
+
+## Pipeline
+
+```
+English reply ──▶ 1. Text → gloss ──▶ 2. Gloss → motion ──▶ 3. Motion → avatar
+                  (LLM, src/gloss/)    (dictionary +        (three.js + three-vrm,
+                                        sequencer,           src/avatar/)
+                                        src/motion/)
+```
+
+Stages talk to each other only through the three formats below.
+
+## Formats
+
+### Conventions (all formats)
+
+- **Rotations** are quaternions `[x, y, z, w]`. Each is the bone's **local rotation in three-vrm's normalized humanoid space**, relative to the VRM T-pose (identity = T-pose). This keeps clips independent of the model.
+- **Bone names** follow the **VRM 1.0** humanoid spec (e.g. `thumbMetacarpal`, not the 0.x `thumbProximal`). three-vrm maps VRM 0.x models onto these names.
+- **Frame rate** is always 30 fps. The `fps` field must be `30`; the loader rejects anything else. The tools resample other rates before export.
+- **Missing bones** in a frame hold the rest pose (see Rest pose below).
+- **Root:** no hips translation in v1. Spine, chest, neck and head rotations are allowed.
+
+### 1 → 2: Gloss
+
+```json
+{
+  "signs": [
+    { "gloss": "YOU" },
+    { "gloss": "WANT" },
+    { "gloss": "COFFEE", "en": "coffee" }
+  ],
+  "face": [{ "type": "yes-no-question", "from": 0, "to": 2 }]
+}
+```
+
+- Fingerspelled words use `{ "fs": "JOHN" }` instead of `gloss`.
+- `en` (optional) is the English word a sign came from. If the gloss isn't in the dictionary, it gets fingerspelled.
+- `face[].from` / `to` are indices into `signs`, **both inclusive**. `fs` entries count as indices.
+- `face[].type` is one of the v1 face tags (see Facial grammar).
+
+### Dictionary clip
+
+```json
+{
+  "gloss": "COFFEE",
+  "fps": 30,
+  "frames": [{ "rightHand": [0, 0, 0, 1], "rightIndexProximal": [0, 0, 0, 1] }],
+  "face": [{ "browInnerUp": 0.0 }],
+  "in": 6,
+  "out": 48,
+  "source": "3D-LEX",
+  "sourceId": "coffee_01",
+  "reviewed": false,
+  "reviewedBy": null,
+  "reviewedOn": null,
+  "reviewNotes": ""
+}
+```
+
+- `face` is optional, one entry per frame. It uses **ARKit blendshape names** as the avatar-independent form. The avatar applies these only where its face file maps them (see Facial grammar).
+- `in` / `out` mark the first and last frames of the sign itself. The sequencer trims the source's lead-in and lead-out from rest.
+- Fingerspelling letters use the same format, with glosses `FS-A` … `FS-Z`.
+- Every clip starts with `reviewed: false`. Only a fluent signer's review sets it to `true`, and that review records who reviewed it, when, and any notes.
+
+### 2 → 3: Motion timeline
+
+The sequencer's output, and the only thing the avatar stage reads.
+
+```json
+{
+  "fps": 30,
+  "frames": [{ "rightHand": [0, 0, 0, 1] }],
+  "clipFace": [{ "browInnerUp": 0.0 }],
+  "faceTags": [{ "type": "yes-no-question", "start": 0, "end": 42 }],
+  "segments": [{ "gloss": "YOU", "start": 0, "end": 14, "reviewed": false }]
+}
+```
+
+- `frames`: full-body pose per frame, after trimming and blending.
+- `clipFace`: per-frame ARKit weights carried over from the clips.
+- `faceTags`: the gloss `face` ranges, converted to frame ranges (inclusive).
+- `segments`: which sign plays where. Used for debugging, the review UI, and flagging unreviewed signs.
+
+### Avatar face mapping: `public/avatars/<name>.face.json`
+
+This file connects the avatar-independent formats to one specific model. Swapping avatars means swapping this file. No code changes.
+
+```json
+{
+  "avatar": "AvatarSample_A",
+  "tags": {
+    "yes-no-question": [{ "morph": "Fcl_BRW_Surprised", "weight": 1.0 }],
+    "wh-question":     [{ "morph": "Fcl_BRW_Angry", "weight": 0.8 }]
+  },
+  "arkit": {
+    "browInnerUp": [{ "morph": "Fcl_BRW_Surprised", "weight": 0.6 }]
+  }
+}
+```
+
+- Each target is either `{ "morph": <morph target name> }` or `{ "expression": <VRM expression name> }`.
+- Prefer brow-only morphs, such as VRoid's `Fcl_BRW_*`. VRM preset expressions like `surprised` also move the eyes and mouth, which can carry unintended meaning. Morph names must be confirmed on the actual model.
+- If a tag or ARKit name used in a timeline has no mapping, the app logs a visible warning. It never silently drops it.
+- Head movement is **not** in this file. It is bone rotation and works the same on every avatar (see Facial grammar).
+
+## Avatar requirements
+
+- **All 15 finger bones per hand are required.** These are `thumbMetacarpal/Proximal/Distal`, plus `Proximal/Intermediate/Distal` for index, middle, ring and little. A model missing any of them fails to load with an error.
+- ARKit blendshapes are **not** required for v1. The face file maps tags to the avatar's own brow and mouth expressions or morphs.
+- v1 avatar: a VRoid sample model from VRoid Hub. Its usage terms are recorded in `data/LICENSES.md` before use.
+- **Rest pose:** a neutral pose with arms down, defined once in `src/avatar/`. Not the VRM T-pose.
+
+## Facial grammar (v1)
+
+**Draft. Every behavior below must be confirmed by a fluent signer before it counts as correct.**
+
+| Tag | Brows (via face file) | Head (bone rotation, all avatars) |
+|---|---|---|
+| `yes-no-question` | raised | slightly forward |
+| `wh-question` | furrowed | tilted forward |
+| `negation` | — | head shake |
+| `affirmation` | — | head nod |
+| `topic` | raised, held over the topic | slightly back |
+| `conditional` | raised during the "if" part | — |
+
+- Brows and head posture ramp in and out over about 100–150 ms.
+- Head movement is layered onto the clip's neck and head rotations. "Forward" and "back" are approximated with neck and head pitch.
+- Deferred to v2: relative clauses, rhetorical questions, mouth morphemes (MM, CHA, etc.).
+
+## Text → gloss (LLM)
+
+- **Provider:** Claude API, mid-size model `claude-sonnet-5-5`.
+- **One entry point:** `textToGloss(text): Promise<Gloss>` in `src/gloss/textToGloss.ts`. Moving to a real backend later changes only this file.
+- **Key handling:** a Vite dev-server proxy (`/api/anthropic` → `https://api.anthropic.com`). The proxy adds `x-api-key` from `ANTHROPIC_API_KEY` in `.env`.
+  - `.env` is git-ignored.
+  - The variable has no `VITE_` prefix, so Vite never exposes it to the browser.
+  - The proxy overwrites any key the browser sends.
+  - Users never supply their own keys.
+- **Limits of the dev proxy:** it only runs under `vite dev`, so a built or previewed app has no text → gloss. Don't run the dev server with `--host` while the proxy is on, or anyone on the network can spend the key.
+- **Output:** structured outputs (`output_config.format`) with a JSON schema of the gloss format. The prompt includes the dictionary's gloss list, so the model picks signs that exist and fingerspells the rest.
+- **Validation** (runs even on schema-valid output):
+  - Every `gloss` is looked up in the dictionary. If it's missing, the validator fingerspells its `en` word.
+  - If a gloss has no `en` word or can't be fingerspelled (numbers, `IX-…`, `CL:…`), the validator reports an error. It is never silently dropped.
+  - `face` ranges must be in bounds.
+  - A `refusal` stop reason is handled as an error.
+- **Tests** mock the network call. No test hits the real API.
+
+## Milestones
+
+1. **Setup.**
+   - Vite + TypeScript + Vitest, with `npm run typecheck` and `npm test` scripts.
+   - `.gitignore`: `node_modules/`, `dist/`, `.env`, `data/raw/`.
+   - `data/LICENSES.md`, starting with the VRoid sample model's terms.
+   - Load the avatar, check that all finger bones are present, and show it in the neutral rest pose.
+   - Stub `public/avatars/<name>.face.json`.
+2. **Clip player.**
+   - Clip types and a validator (fps = 30, known bone names, unit quaternions).
+   - Play one hand-made test clip (`reviewed: false`).
+   - Interpolate between 30 fps frames with slerp to match the display rate.
+3. **Fingerspelling.**
+   - 26 letter clips (`FS-A` … `FS-Z`; J and Z move), hand-made and `reviewed: false`.
+   - Spell any word at a set speed, held at a fixed position beside the shoulder.
+   - Double letters (bounce or slide, to be confirmed by a signer).
+4. **Data pipeline.**
+   - `tools/` is a uv project (`pyproject.toml`) with pinned numpy, scipy, smplx and torch.
+   - SMPL-X → clip converter. It:
+     - maps SMPL-X joints to VRM bones;
+     - aligns rest poses per bone;
+     - converts axis-angle to quaternions;
+     - resamples to 30 fps;
+     - handles `flat_hand_mean` for the hand poses.
+   - A separate converter for 3D-LEX's mocap format.
+   - Import about 20 common signs. Record each license in `data/LICENSES.md` **before** downloading.
+   - SMPL-X/MANO model files and raw data stay in `data/raw/`.
+5. **Sequencer.**
+   - Gloss JSON → motion timeline.
+   - Trim each clip to `in`/`out`, blend about 150 ms between signs, and return to the rest pose between sentences.
+   - Includes a parser for the demo notation (`HELLO MY NAME fs:JOHN` → gloss JSON) in `src/gloss/`.
+6. **Facial grammar.**
+   - Turn `face` tags into timeline `faceTags`.
+   - The avatar stage applies them through the face file plus the head-movement layer, and applies `clipFace` through the face file's `arkit` section.
+7. **Text → gloss.** `textToGloss()`, the Vite proxy, the prompt, and the validator, as specified above.
+8. **Review.**
+   - A review page where a signer can play a sign or sentence, slow it down, loop it, and mark pass or fail with notes. The page exports the results as JSON, and a script writes them back into the clips.
+   - Recruit reviewers early. Fingerspelling gets reviewed right after milestone 3, not at the end.
+
+**First demo (end of milestone 5):** type `HELLO MY NAME fs:JOHN` and the avatar signs it.
+
+## Data sources
+
+| Dataset | What's in it | Format | Converter |
+|---|---|---|---|
+| 3D-LEX | 1,000 ASL signs, motion capture with hands and face | Mocap (best fit). Exact export format still to check | Own converter |
+| ASL3DWord | 103 ASL signs (from SignAvatar) | SMPL-X | SMPL-X converter |
+| SignAvatars | 70K sequences, including ASL sentences | SMPL-X | SMPL-X converter |
+
+- Check each license before use and record it in `data/LICENSES.md`.
+- Also check whether converted clips may be **redistributed**. If not, they live in `data/raw/` and are not committed.
+- The SMPL-X model files require registration and have their own (non-commercial) license. They stay in `data/raw/` and are never committed.
+- SMPL-X describes the face with FLAME expression coefficients, not blendshapes. Clips converted from SMPL-X have no `face` data.
+
+## Known limits
+
+- Looking up signs one by one can't handle the parts of ASL grammar that use space (directional verbs, classifiers).
+- Joins between clips may look robotic at first.
+- Motion taken from video can have noisy hands.
+- Rotation-only retargeting ignores body proportions, so contacts (hand to chin, hand to chest) may miss. A later fix could be IK.
+- Without ARKit blendshapes, a sign's own facial expressions only show where the face file can approximate them.
+- Text → gloss only works under the Vite dev server.
+
+## Decisions
+
+- Prototype, not a commercial product (for now).
+- Web: three.js + `@pixiv/three-vrm`, VRM 1.0 conventions.
+- Avatar: VRoid sample model, swappable through its face file.
+- LLM: Claude API (`claude-sonnet-5-5`) behind a Vite dev proxy. Key in `.env`.
+- Approved dependencies: Vitest; Python (uv) with numpy, scipy, smplx, torch.
+
+## Open questions
+
+- **Face tags:** a fluent signer must confirm each tag's brows and head behavior. How do tags combine when they overlap (e.g. `negation` inside a `yes-no-question`)? Proposed: head movements (shake, nod) add on top of head posture, and two posture tags can't overlap in v1.
+- **Numbers:** ASL numbers aren't fingerspelled. How do we handle numbers in replies before we have number signs?
+- **Gloss naming:** which convention do we use for dictionary glosses (e.g. ASL-LEX or ASLLRP style)? Each dataset needs a mapping to it.
+- **3D-LEX:** its export format (it may need a BVH/FBX reader, which would be a new dependency) and its license.
+- **Anthropic SDK:** should `textToGloss()` use `@anthropic-ai/sdk` (pointed at the proxy) or plain `fetch`? The SDK is a new dependency.
+- **Fingerspelling speed:** what default letters-per-second rate, to be set with a signer.
+
+## Later
+
+- Generative sign motion (SignAvatar, SOKE)
+- A real backend for the LLM call
+- An avatar with ARKit blendshapes for full facial grammar
+- Part 1: recognize the user's signing from the webcam
+- Part 2: understand the signing and write a reply

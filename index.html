@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mimi</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #20232a; overflow: hidden; }
+      #app { width: 100%; height: 100%; display: block; }
+      #status {
+        position: fixed; left: 12px; bottom: 12px; max-width: 60ch;
+        font: 14px/1.4 system-ui, sans-serif; color: #e8e8e8;
+        background: rgba(0, 0, 0, 0.55); padding: 8px 12px; border-radius: 6px;
+        white-space: pre-wrap;
+      }
+      #status.error { background: rgba(140, 20, 20, 0.85); }
+      #status:empty { display: none; }
+    </style>
+  </head>
+  <body>
+    <canvas id="app"></canvas>
+    <div id="status" role="status"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
