@@ -16,12 +16,19 @@ import {
   loadFaceMapping,
   metaVersionOf,
   morphNames,
+  setPose,
   setRestPose,
 } from './avatar/loadAvatar';
+import { MotionPlayer } from './avatar/motionPlayer';
+import type { Clip } from './motion/clip';
+import { loadClip } from './motion/loadClip';
 
 const DEFAULT_AVATAR = 'AvatarSample_A';
+const TEST_CLIP_URL = '/clips/TEST-MOTION.json';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#app')!;
+const playButton = document.querySelector<HTMLButtonElement>('#play')!;
+const loopBox = document.querySelector<HTMLInputElement>('#loop')!;
 const statusEl = document.querySelector<HTMLDivElement>('#status')!;
 
 function showStatus(message: string, kind: 'info' | 'error' = 'info'): void {
@@ -56,12 +63,25 @@ window.addEventListener('resize', resize);
 resize();
 
 let vrm: VRM | undefined;
+const player = new MotionPlayer();
 const clock = new Clock();
 renderer.setAnimationLoop(() => {
   const delta = clock.getDelta();
-  vrm?.update(delta);
+  if (vrm) {
+    setPose(vrm, player.update(delta));
+    vrm.update(delta);
+  }
+  playButton.textContent = player.playing ? 'Stop' : 'Play';
   renderer.render(scene, camera);
 });
+
+function enableControls(clip: Clip): void {
+  playButton.addEventListener('click', () => {
+    if (player.playing) player.stop();
+    else player.play(clip, { loop: loopBox.checked });
+  });
+  playButton.disabled = false;
+}
 
 async function start(): Promise<void> {
   const name = new URLSearchParams(location.search).get('avatar') ?? DEFAULT_AVATAR;
@@ -84,9 +104,17 @@ async function start(): Promise<void> {
   });
   if (unknown.length > 0) warnings.push(`Face file names things this avatar lacks: ${unknown.join(', ')}`);
 
+  const clip = await loadClip(TEST_CLIP_URL);
+  if (clip.face) warnings.push(`${clip.gloss} has face data, which the player can't show yet.`);
+  enableControls(clip);
+
   for (const w of warnings) console.warn(`[face] ${w}`);
   showStatus(
-    [`${name} loaded (VRM ${metaVersionOf(vrm) === '0' ? '0.x' : '1.0'}).`, ...warnings].join('\n'),
+    [
+      `${name} loaded (VRM ${metaVersionOf(vrm) === '0' ? '0.x' : '1.0'}).`,
+      `Clip: ${clip.gloss} (${clip.reviewed ? 'reviewed' : 'not reviewed by a signer'}). ${clip.reviewNotes}`.trim(),
+      ...warnings,
+    ].join('\n'),
   );
 }
 

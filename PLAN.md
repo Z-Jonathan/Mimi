@@ -64,6 +64,7 @@ Stages talk to each other only through the three formats below.
 
 - `face` is optional, one entry per frame. It uses **ARKit blendshape names** as the avatar-independent form. The avatar applies these only where its face file maps them (see Facial grammar).
 - `in` / `out` mark the first and last frames of the sign itself. The sequencer trims the source's lead-in and lead-out from rest.
+- Clips live in `public/clips/<GLOSS>.json`, one per file. `TEST-MOTION` is a player test, not a sign.
 - Fingerspelling letters use the same format, with glosses `FS-A` … `FS-Z`.
 - Every clip starts with `reviewed: false`. Only a fluent signer's review sets it to `true`, and that review records who reviewed it, when, and any notes.
 

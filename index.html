@@ -15,10 +15,20 @@
       }
       #status.error { background: rgba(140, 20, 20, 0.85); }
       #status:empty { display: none; }
+      #controls {
+        position: fixed; left: 12px; top: 12px; display: flex; gap: 12px; align-items: center;
+        font: 14px/1.4 system-ui, sans-serif; color: #e8e8e8;
+        background: rgba(0, 0, 0, 0.55); padding: 8px 12px; border-radius: 6px;
+      }
+      #play { font: inherit; min-width: 5em; }
     </style>
   </head>
   <body>
     <canvas id="app"></canvas>
+    <div id="controls">
+      <button id="play" type="button" disabled>Play</button>
+      <label><input id="loop" type="checkbox" /> Loop</label>
+    </div>
     <div id="status" role="status"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
