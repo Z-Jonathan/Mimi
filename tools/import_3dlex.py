@@ -92,8 +92,11 @@ def wrist_rise(skeleton):
     return rise
 
 
-def convert(skeleton, mirrored):
-    """glb.Skeleton -> (clip frames, in, out, dominant hand in the recording)."""
+def convert(skeleton, mirrored, curl=()):
+    """glb.Skeleton -> (clip frames, in, out, dominant hand in the recording).
+
+    `curl` names the clip's fingers that were recorded too straight (see retarget.curl).
+    """
     keep = cut_calibration(skeleton)
     skeleton.times = skeleton.times[:keep]
     for table in (skeleton.rotations, skeleton.positions):
@@ -108,6 +111,7 @@ def convert(skeleton, mirrored):
     local = retarget.to_local(world)
     if mirrored:
         local = retarget.mirror(local)
+    local = retarget.curl(local, curl)
 
     rise = wrist_rise(skeleton)
     frames, first, last = retarget.cut(local, skeleton.times, rise)
@@ -129,12 +133,13 @@ def main():
         for gloss in args.glosses or signs:
             entry = signs[gloss]
             mirrored, rebuilt = entry.get("mirror", False), entry.get("rebuild", False)
+            curl = entry.get("curl", [])
             try:
                 if rebuilt:
                     skeleton = rebuild_3dlex.rebuild(entry["file"])
                 else:
                     skeleton = glb.read_skeleton(archive.read(f"ANIM_GLB/{entry['file']}.glb"))
-                frames, first, last, hand = convert(skeleton, mirrored)
+                frames, first, last, hand = convert(skeleton, mirrored, curl)
                 if hand is None and "mirror" not in entry:
                     raise ConversionError('two-handed: watch it, then set "mirror" to true or false')
                 if hand is not None and mirrored != (hand == "left"):
@@ -144,7 +149,9 @@ def main():
                 failed = True
                 continue
             notes = " ".join(
-                [retarget.REBUILT_NOTE] * rebuilt + [retarget.MIRRORED_NOTE] * mirrored
+                [retarget.REBUILT_NOTE] * rebuilt
+                + [retarget.MIRRORED_NOTE] * mirrored
+                + [note for finger, note in retarget.CURLED_NOTES.items() if any(c.endswith(finger) for c in curl)]
             )
             written = retarget.write_clip(
                 gloss, frames, first, last, "3D-LEX", entry["file"], notes, args.force

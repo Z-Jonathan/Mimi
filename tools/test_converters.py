@@ -38,6 +38,25 @@ class Retarget(unittest.TestCase):
         back = retarget.mirror(mirrored)["leftUpperArm"]
         np.testing.assert_allclose(back.as_quat(), down["leftUpperArm"].as_quat())
 
+    def test_curl_moves_only_the_named_fingers(self):
+        bend = {"Index": 40, "Middle": 0, "Ring": 80, "Little": 50}
+        local = {
+            f"{side}{finger}{segment}": Rotation.from_euler("z", [[degrees]], degrees=True)
+            for side in ("left", "right")
+            for finger, degrees in bend.items()
+            for segment in ("Proximal", "Intermediate", "Distal")
+        }
+        degrees = lambda rot: rot.as_euler("xyz", degrees=True)[0, 2]
+        for bone, rot in retarget.curl(local, ["rightMiddle", "rightLittle"]).items():
+            want = degrees(local[bone])
+            if bone.startswith("rightMiddle"):
+                want = 60
+            elif bone.startswith("rightLittle"):
+                want = 65
+            self.assertAlmostEqual(degrees(rot), want)
+        with self.assertRaises(retarget.ConversionError):
+            retarget.curl(local, ["rightIndex"])
+
     def test_every_finger_hangs_off_the_hand(self):
         self.assertEqual(retarget.PARENT["leftIndexProximal"], "leftHand")
         self.assertEqual(retarget.PARENT["leftIndexDistal"], "leftIndexIntermediate")
@@ -62,7 +81,7 @@ class Retarget(unittest.TestCase):
             path = Path(folder) / "X.json"
             clip = json.loads(path.read_text())
             self.assertIs(clip["reviewed"], False)
-            generated = f"{retarget.REBUILT_NOTE} {retarget.MIRRORED_NOTE}"
+            generated = " ".join(retarget.CONVERTER_NOTES)
             path.write_text(json.dumps(clip | {"reviewNotes": generated}))
             self.assertTrue(retarget.write_clip(*args))
             path.write_text(json.dumps(clip | {"reviewNotes": f"{generated} wrong handshape"}))

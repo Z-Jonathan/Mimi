@@ -18,7 +18,7 @@
   "DRINK": {"file": "drink", "mirror": true},
   "COFFEE": {"file": "coffee", "mirror": false},
   "HAPPY": {"file": "happy"},
-  "TOMORROW": {"file": "tomorrow"},
+  "TOMORROW": {"file": "tomorrow", "curl": ["rightMiddle", "rightLittle"]},
   "SEE": {"file": "see"},
   "MOTHER": {"file": "mother"},
   "UNDERSTAND": {"file": "understand", "mirror": true}

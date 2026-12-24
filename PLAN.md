@@ -237,6 +237,7 @@ This file connects the avatar-independent formats to one specific model. Swappin
 - **Gloss naming:** which convention do we use for dictionary glosses (e.g. ASL-LEX or ASLLRP style)? Each dataset needs a mapping to it.
 - **NAME:** the rebuilt fingers are within about 1 cm of each other, so which hand lies on top isn't certain. A signer should check it.
 - **NO:** 3D-LEX's `no` recording (both hands over the mouth) doesn't look like the sign NO, so it isn't imported. A signer should say what it is.
+- **TOMORROW:** 3D-LEX's recording has the middle finger straight and the little finger loose. The importer curls both towards their neighbours (`curl` in `signs_3dlex.json`). A signer should check the handshape.
 - **Anthropic SDK:** should `textToGloss()` use `@anthropic-ai/sdk` (pointed at the proxy) or plain `fetch`? The SDK is a new dependency.
 - **Fingerspelling speed:** what default letters-per-second rate, to be set with a signer. Provisional: 2.
 - **Names with accents or punctuation** (José, O'Brien): how should they be fingerspelled? They are refused for now.

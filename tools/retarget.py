@@ -19,6 +19,11 @@ RAISED = 0.75  # share of the way up at which the sign counts as begun
 # Notes the converters write themselves. Any other note is a signer's.
 MIRRORED_NOTE = "Mirrored from a left-handed recording."
 REBUILT_NOTE = "Rebuilt from raw marker and glove data, because the dataset's animation is empty."
+CURLED_NOTES = {
+    "Middle": "Middle finger curled by hand to match its neighbours: the recording has it straight.",
+    "Little": "Little finger curled further by hand, towards the ring finger: the recording has it looser.",
+}
+CONVERTER_NOTES = (MIRRORED_NOTE, REBUILT_NOTE, *CURLED_NOTES.values())
 MARGIN = 10  # frames kept before `in` and after `out`
 CLIPS = Path(__file__).resolve().parent.parent / "public" / "clips"
 
@@ -74,6 +79,26 @@ def mirror(local):
         side = next((s for s in swap if bone.startswith(s)), None)
         name = swap[side] + bone.removeprefix(side) if side else bone
         out[name] = Rotation.from_quat(rot.as_quat() * [1, -1, -1, 1])
+    return out
+
+
+def curl(local, fingers):
+    """Curls fingers that a recording has too straight, such as "rightMiddle".
+
+    The middle finger goes halfway between the index and ring fingers, and the
+    little finger halfway from where it is to the ring finger. This is a correction
+    by hand, not captured motion, so clips that use it say so in their notes.
+    """
+    out = dict(local)
+    for name in fingers:
+        side = "left" if name.startswith("left") else "right"
+        finger = name.removeprefix(side)
+        if finger not in CURLED_NOTES:
+            raise ConversionError(f"can't curl {name}: only the middle and little fingers")
+        start = "Index" if finger == "Middle" else finger
+        for segment in ("Proximal", "Intermediate", "Distal"):
+            a, ring = (local[f"{side}{f}{segment}"] for f in (start, "Ring"))
+            out[f"{name}{segment}"] = a * Rotation.from_rotvec((a.inv() * ring).as_rotvec() / 2)
     return out
 
 
@@ -140,8 +165,10 @@ def write_clip(gloss, frames, first, last, source, source_id, notes="", force=Fa
     path = CLIPS / f"{gloss}.json"
     if path.exists() and not force:
         old = json.loads(path.read_text())
-        written = old["reviewNotes"].replace(MIRRORED_NOTE, "").replace(REBUILT_NOTE, "").strip()
-        if old["reviewed"] or old["reviewedBy"] or written:
+        written = old["reviewNotes"]
+        for note in CONVERTER_NOTES:
+            written = written.replace(note, "")
+        if old["reviewed"] or old["reviewedBy"] or written.strip():
             return False
     clip = {
         "gloss": gloss,
