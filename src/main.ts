@@ -29,7 +29,7 @@ import {
   MIN_LETTERS_PER_SECOND,
   type DoubleLetterStyle,
 } from './motion/fingerspell';
-import { loadClip, loadLetterClips } from './motion/loadClip';
+import { loadClip, loadLetterClips, loadSignList } from './motion/loadClip';
 import type { Timeline } from './motion/timeline';
 
 const DEFAULT_AVATAR = 'AvatarSample_A';
@@ -38,6 +38,9 @@ const TEST_CLIP_URL = '/clips/TEST-MOTION.json';
 const canvas = document.querySelector<HTMLCanvasElement>('#app')!;
 const playButton = document.querySelector<HTMLButtonElement>('#play')!;
 const loopBox = document.querySelector<HTMLInputElement>('#loop')!;
+const signForm = document.querySelector<HTMLFormElement>('#sign')!;
+const glossSelect = document.querySelector<HTMLSelectElement>('#gloss')!;
+const signButton = document.querySelector<HTMLButtonElement>('#sign-button')!;
 const spellForm = document.querySelector<HTMLFormElement>('#spell')!;
 const wordInput = document.querySelector<HTMLInputElement>('#word')!;
 const speedInput = document.querySelector<HTMLInputElement>('#speed')!;
@@ -136,6 +139,33 @@ function enableSpelling(): void {
   spellButton.disabled = false;
 }
 
+async function sign(): Promise<void> {
+  const clip = await loadClip(`/clips/${glossSelect.value}.json`);
+  spelling = null;
+  player.play(clip, { loop: loopBox.checked });
+  showStatus(
+    [
+      `${clip.gloss}, from ${clip.source} (${clip.sourceId}).`,
+      clip.reviewed ? 'Reviewed by a signer.' : 'Not reviewed by a signer.',
+      clip.reviewNotes,
+    ]
+      .filter(Boolean)
+      .join('\n'),
+  );
+}
+
+function enableSigns(glosses: string[]): void {
+  for (const gloss of glosses) glossSelect.add(new Option(gloss));
+  signForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    sign().catch((err: unknown) => {
+      player.stop();
+      showStatus(err instanceof Error ? err.message : String(err), 'error');
+    });
+  });
+  signButton.disabled = glosses.length === 0;
+}
+
 function enableControls(clip: Clip): void {
   playButton.addEventListener('click', () => {
     if (player.playing) player.stop();
@@ -171,6 +201,7 @@ async function start(): Promise<void> {
   const clip = await loadClip(TEST_CLIP_URL);
   if (clip.face) warnings.push(`${clip.gloss} has face data, which the player can't show yet.`);
   enableControls(clip);
+  enableSigns(await loadSignList());
   enableSpelling();
 
   for (const w of warnings) console.warn(`[face] ${w}`);

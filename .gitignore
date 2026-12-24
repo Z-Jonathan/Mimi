@@ -5,6 +5,10 @@ dist/
 !.env.example
 data/raw/
 
+# Python tools
+.venv/
+__pycache__/
+
 # Avatar models are not committed until their license is recorded in data/LICENSES.md
 # and allows redistribution.
 public/avatars/*.vrm

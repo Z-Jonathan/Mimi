@@ -65,6 +65,7 @@ Stages talk to each other only through the three formats below.
 - `face` is optional, one entry per frame. It uses **ARKit blendshape names** as the avatar-independent form. The avatar applies these only where its face file maps them (see Facial grammar).
 - `in` / `out` mark the first and last frames of the sign itself. The sequencer trims the source's lead-in and lead-out from rest.
 - Clips live in `public/clips/<GLOSS>.json`, one per file. `TEST-MOTION` is a player test, not a sign.
+- `public/signs.json` lists every sign's gloss (no letters). The converters rewrite it.
 - Fingerspelling letters use the same format, with glosses `FS-A` … `FS-Z`. They are written by `tools/make_fingerspelling_clips.py`, which won't overwrite a clip that has a signer's review unless given `--force`.
 - Every clip starts with `reviewed: false`. Only a fluent signer's review sets it to `true`, and that review records who reviewed it, when, and any notes.
 
@@ -169,14 +170,17 @@ This file connects the avatar-independent formats to one specific model. Swappin
    - Double letters (bounce or slide, to be confirmed by a signer). Both are built and can be switched in the app; slide is the provisional default.
    - Only A–Z can be spelled. Anything else (digits, spaces, accents, apostrophes) is an error, never skipped.
 4. **Data pipeline.**
-   - `tools/` is a uv project (`pyproject.toml`) with pinned numpy, scipy, smplx and torch.
+   - `tools/` is a uv project (`pyproject.toml`) with pinned numpy and scipy. The SMPL-X converter reads the model's `.npz` directly, so smplx and torch aren't needed.
+   - Tests: `uv run python -m unittest` in `tools/`.
    - SMPL-X → clip converter. It:
      - maps SMPL-X joints to VRM bones;
      - aligns rest poses per bone;
      - converts axis-angle to quaternions;
      - resamples to 30 fps;
      - handles `flat_hand_mean` for the hand poses.
-   - A separate converter for 3D-LEX's mocap format.
+   - A separate converter for 3D-LEX's mocap format (`import_3dlex.py`, reading its GLB export). Signs are listed in `tools/signs_3dlex.json`.
+   - Some 3D-LEX animation files hold no motion (HELLO, NAME, ME, LIKE, GOOD, LEARN, FRIEND, AFTER and others). `rebuild_3dlex.py` recovers signs from the raw markers and gloves, learning from 14 signs by the same signer that have both. Used for HELLO and NAME. Average error on signs left out of the fit: arms 2–4°, hands about 4°, fingers under 1°. Signs by other performers need their own references.
+   - One of 3D-LEX's signers is left-handed. Those signs are mirrored, so every clip is right-handed like the fingerspelling.
    - Import about 20 common signs. Record each license in `data/LICENSES.md` **before** downloading.
    - SMPL-X/MANO model files and raw data stay in `data/raw/`.
 5. **Sequencer.**
@@ -197,9 +201,9 @@ This file connects the avatar-independent formats to one specific model. Swappin
 
 | Dataset | What's in it | Format | Converter |
 |---|---|---|---|
-| 3D-LEX | 1,000 ASL signs, motion capture with hands and face | Mocap (best fit). Exact export format still to check | Own converter |
-| ASL3DWord | 103 ASL signs (from SignAvatar) | SMPL-X | SMPL-X converter |
-| SignAvatars | 70K sequences, including ASL sentences | SMPL-X | SMPL-X converter |
+| 3D-LEX | 1,000 ASL signs, motion capture with hands and face | Mocap, GLB at 24 fps. Faces are separate CSV files, not imported yet | `import_3dlex.py` |
+| ASL3DWord | 103 ASL signs (from SignAvatar) | SMPL-X | Blocked: no license stated, download link empty |
+| SignAvatars | 70K sequences, including ASL sentences | SMPL-X, 24 fps | `import_smplx.py`. Access by request form |
 
 - Check each license before use and record it in `data/LICENSES.md`.
 - Also check whether converted clips may be **redistributed**. If not, they live in `data/raw/` and are not committed.
@@ -228,7 +232,8 @@ This file connects the avatar-independent formats to one specific model. Swappin
 - **Face tags:** a fluent signer must confirm each tag's brows and head behavior. How do tags combine when they overlap (e.g. `negation` inside a `yes-no-question`)? Proposed: head movements (shake, nod) add on top of head posture, and two posture tags can't overlap in v1.
 - **Numbers:** ASL numbers aren't fingerspelled. How do we handle numbers in replies before we have number signs?
 - **Gloss naming:** which convention do we use for dictionary glosses (e.g. ASL-LEX or ASLLRP style)? Each dataset needs a mapping to it.
-- **3D-LEX:** its export format (it may need a BVH/FBX reader, which would be a new dependency) and its license.
+- **NAME:** the rebuilt fingers are within about 1 cm of each other, so which hand lies on top isn't certain. A signer should check it.
+- **NO:** 3D-LEX's `no` recording (both hands over the mouth) doesn't look like the sign NO, so it isn't imported. A signer should say what it is.
 - **Anthropic SDK:** should `textToGloss()` use `@anthropic-ai/sdk` (pointed at the proxy) or plain `fetch`? The SDK is a new dependency.
 - **Fingerspelling speed:** what default letters-per-second rate, to be set with a signer. Provisional: 2.
 - **Names with accents or punctuation** (José, O'Brien): how should they be fingerspelled? They are refused for now.

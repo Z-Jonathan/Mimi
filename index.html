@@ -22,7 +22,7 @@
       }
       #controls :is(button, input, select) { font: inherit; }
       #play { min-width: 5em; }
-      #spell { display: contents; }
+      #spell, #sign { display: contents; }
       #word { width: 10em; }
       #speed-value { display: inline-block; min-width: 2em; }
       #letter { min-width: 1.2em; font-size: 24px; line-height: 1; font-weight: 600; text-align: center; }
@@ -33,6 +33,10 @@
     <div id="controls">
       <button id="play" type="button" disabled>Play test clip</button>
       <label><input id="loop" type="checkbox" /> Loop</label>
+      <form id="sign">
+        <label>Sign <select id="gloss"></select></label>
+        <button id="sign-button" type="submit" disabled>Sign</button>
+      </form>
       <form id="spell">
         <label>Fingerspell <input id="word" type="text" autocomplete="off" spellcheck="false" value="JOHN" /></label>
         <label>Letters per second <input id="speed" type="range" step="0.5" /> <span id="speed-value"></span></label>

@@ -11,6 +11,18 @@ export async function loadClip(url: string): Promise<Clip> {
   }
 }
 
+/** The glosses of every sign in the dictionary (fingerspelling letters not included). */
+export async function loadSignList(): Promise<string[]> {
+  const url = '/signs.json';
+  const res = await fetch(url);
+  if (!res.ok) throw new ClipError(`Could not load the sign list ${url} (HTTP ${res.status}).`);
+  const json: unknown = await res.json();
+  if (!Array.isArray(json) || !json.every((g) => typeof g === 'string')) {
+    throw new ClipError(`${url} must be a list of glosses`);
+  }
+  return json;
+}
+
 const letterClips = new Map<string, Clip>();
 
 /** Loads the clips needed to fingerspell `word`. Each letter is fetched once. */
