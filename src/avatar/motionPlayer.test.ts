@@ -89,3 +89,16 @@ describe('MotionPlayer', () => {
     expect(player.playing).toBe(false);
   });
 });
+
+describe('MotionPlayer.frame', () => {
+  it('follows the frame on show and is null when stopped', () => {
+    const player = new MotionPlayer();
+    expect(player.frame).toBeNull();
+    player.play({ fps: 30, frames: [{}, {}, {}] });
+    expect(player.frame).toBe(0);
+    player.update(1.5 / 30);
+    expect(player.frame).toBe(1);
+    player.stop();
+    expect(player.frame).toBeNull();
+  });
+});

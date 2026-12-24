@@ -21,7 +21,16 @@ import {
 } from './avatar/loadAvatar';
 import { MotionPlayer } from './avatar/motionPlayer';
 import type { Clip } from './motion/clip';
-import { loadClip } from './motion/loadClip';
+import {
+  DEFAULT_LETTERS_PER_SECOND,
+  DOUBLE_LETTER_STYLES,
+  fingerspell,
+  MAX_LETTERS_PER_SECOND,
+  MIN_LETTERS_PER_SECOND,
+  type DoubleLetterStyle,
+} from './motion/fingerspell';
+import { loadClip, loadLetterClips } from './motion/loadClip';
+import type { Timeline } from './motion/timeline';
 
 const DEFAULT_AVATAR = 'AvatarSample_A';
 const TEST_CLIP_URL = '/clips/TEST-MOTION.json';
@@ -29,6 +38,13 @@ const TEST_CLIP_URL = '/clips/TEST-MOTION.json';
 const canvas = document.querySelector<HTMLCanvasElement>('#app')!;
 const playButton = document.querySelector<HTMLButtonElement>('#play')!;
 const loopBox = document.querySelector<HTMLInputElement>('#loop')!;
+const spellForm = document.querySelector<HTMLFormElement>('#spell')!;
+const wordInput = document.querySelector<HTMLInputElement>('#word')!;
+const speedInput = document.querySelector<HTMLInputElement>('#speed')!;
+const speedValue = document.querySelector<HTMLSpanElement>('#speed-value')!;
+const doublesSelect = document.querySelector<HTMLSelectElement>('#doubles')!;
+const spellButton = document.querySelector<HTMLButtonElement>('#spell-button')!;
+const letterEl = document.querySelector<HTMLOutputElement>('#letter')!;
 const statusEl = document.querySelector<HTMLDivElement>('#status')!;
 
 function showStatus(message: string, kind: 'info' | 'error' = 'info'): void {
@@ -64,6 +80,8 @@ resize();
 
 let vrm: VRM | undefined;
 const player = new MotionPlayer();
+/** The word being spelled, if that is what the player is playing. */
+let spelling: Timeline | null = null;
 const clock = new Clock();
 renderer.setAnimationLoop(() => {
   const delta = clock.getDelta();
@@ -71,14 +89,60 @@ renderer.setAnimationLoop(() => {
     setPose(vrm, player.update(delta));
     vrm.update(delta);
   }
-  playButton.textContent = player.playing ? 'Stop' : 'Play';
+  playButton.textContent = player.playing ? 'Stop' : 'Play test clip';
+  letterEl.textContent = currentLetter();
   renderer.render(scene, camera);
 });
+
+function currentLetter(): string {
+  const frame = player.frame;
+  if (!spelling || frame === null) return '';
+  const segment = spelling.segments.find((s) => s.start <= frame && frame <= s.end);
+  return segment?.gloss.replace('FS-', '') ?? '';
+}
+
+async function spell(): Promise<void> {
+  const word = wordInput.value;
+  const timeline = fingerspell(word, await loadLetterClips(word), {
+    lettersPerSecond: speedInput.valueAsNumber,
+    doubles: doublesSelect.value as DoubleLetterStyle,
+  });
+  spelling = timeline;
+  player.play(timeline, { loop: loopBox.checked });
+
+  const unreviewed = timeline.segments.filter((s) => !s.reviewed).map((s) => s.gloss);
+  showStatus(
+    unreviewed.length > 0
+      ? `Not reviewed by a signer: ${[...new Set(unreviewed)].join(', ')}`
+      : 'Every letter here has been reviewed by a signer.',
+  );
+}
+
+function enableSpelling(): void {
+  speedInput.min = String(MIN_LETTERS_PER_SECOND);
+  speedInput.max = String(MAX_LETTERS_PER_SECOND);
+  speedInput.value = String(DEFAULT_LETTERS_PER_SECOND);
+  const showSpeed = () => (speedValue.textContent = speedInput.value);
+  speedInput.addEventListener('input', showSpeed);
+  showSpeed();
+  for (const style of DOUBLE_LETTER_STYLES) doublesSelect.add(new Option(style));
+  spellForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    spell().catch((err: unknown) => {
+      player.stop();
+      showStatus(err instanceof Error ? err.message : String(err), 'error');
+    });
+  });
+  spellButton.disabled = false;
+}
 
 function enableControls(clip: Clip): void {
   playButton.addEventListener('click', () => {
     if (player.playing) player.stop();
-    else player.play(clip, { loop: loopBox.checked });
+    else {
+      spelling = null;
+      player.play(clip, { loop: loopBox.checked });
+    }
   });
   playButton.disabled = false;
 }
@@ -107,6 +171,7 @@ async function start(): Promise<void> {
   const clip = await loadClip(TEST_CLIP_URL);
   if (clip.face) warnings.push(`${clip.gloss} has face data, which the player can't show yet.`);
   enableControls(clip);
+  enableSpelling();
 
   for (const w of warnings) console.warn(`[face] ${w}`);
   showStatus(

@@ -51,6 +51,11 @@ export class MotionPlayer {
     return this.motion !== null;
   }
 
+  /** Index of the frame on show, or null when nothing plays. */
+  get frame(): number | null {
+    return this.motion && Math.min(Math.floor(this.time * this.motion.fps), this.motion.frames.length - 1);
+  }
+
   /** Starts `motion` from its first frame, replacing whatever was playing. */
   play(motion: Motion, options: { loop?: boolean } = {}): void {
     this.motion = motion;

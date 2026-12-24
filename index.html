@@ -16,18 +16,30 @@
       #status.error { background: rgba(140, 20, 20, 0.85); }
       #status:empty { display: none; }
       #controls {
-        position: fixed; left: 12px; top: 12px; display: flex; gap: 12px; align-items: center;
+        position: fixed; left: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
         font: 14px/1.4 system-ui, sans-serif; color: #e8e8e8;
         background: rgba(0, 0, 0, 0.55); padding: 8px 12px; border-radius: 6px;
       }
-      #play { font: inherit; min-width: 5em; }
+      #controls :is(button, input, select) { font: inherit; }
+      #play { min-width: 5em; }
+      #spell { display: contents; }
+      #word { width: 10em; }
+      #speed-value { display: inline-block; min-width: 2em; }
+      #letter { min-width: 1.2em; font-size: 24px; line-height: 1; font-weight: 600; text-align: center; }
     </style>
   </head>
   <body>
     <canvas id="app"></canvas>
     <div id="controls">
-      <button id="play" type="button" disabled>Play</button>
+      <button id="play" type="button" disabled>Play test clip</button>
       <label><input id="loop" type="checkbox" /> Loop</label>
+      <form id="spell">
+        <label>Fingerspell <input id="word" type="text" autocomplete="off" spellcheck="false" value="JOHN" /></label>
+        <label>Letters per second <input id="speed" type="range" step="0.5" /> <span id="speed-value"></span></label>
+        <label>Double letters <select id="doubles"></select></label>
+        <button id="spell-button" type="submit" disabled>Spell</button>
+      </form>
+      <output id="letter" aria-label="Letter being signed"></output>
     </div>
     <div id="status" role="status"></div>
     <script type="module" src="/src/main.ts"></script>

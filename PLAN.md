@@ -65,7 +65,7 @@ Stages talk to each other only through the three formats below.
 - `face` is optional, one entry per frame. It uses **ARKit blendshape names** as the avatar-independent form. The avatar applies these only where its face file maps them (see Facial grammar).
 - `in` / `out` mark the first and last frames of the sign itself. The sequencer trims the source's lead-in and lead-out from rest.
 - Clips live in `public/clips/<GLOSS>.json`, one per file. `TEST-MOTION` is a player test, not a sign.
-- Fingerspelling letters use the same format, with glosses `FS-A` … `FS-Z`.
+- Fingerspelling letters use the same format, with glosses `FS-A` … `FS-Z`. They are written by `tools/make_fingerspelling_clips.py`, which won't overwrite a clip that has a signer's review unless given `--force`.
 - Every clip starts with `reviewed: false`. Only a fluent signer's review sets it to `true`, and that review records who reviewed it, when, and any notes.
 
 ### 2 → 3: Motion timeline
@@ -166,7 +166,8 @@ This file connects the avatar-independent formats to one specific model. Swappin
 3. **Fingerspelling.**
    - 26 letter clips (`FS-A` … `FS-Z`; J and Z move), hand-made and `reviewed: false`.
    - Spell any word at a set speed, held at a fixed position beside the shoulder.
-   - Double letters (bounce or slide, to be confirmed by a signer).
+   - Double letters (bounce or slide, to be confirmed by a signer). Both are built and can be switched in the app; slide is the provisional default.
+   - Only A–Z can be spelled. Anything else (digits, spaces, accents, apostrophes) is an error, never skipped.
 4. **Data pipeline.**
    - `tools/` is a uv project (`pyproject.toml`) with pinned numpy, scipy, smplx and torch.
    - SMPL-X → clip converter. It:
@@ -229,7 +230,8 @@ This file connects the avatar-independent formats to one specific model. Swappin
 - **Gloss naming:** which convention do we use for dictionary glosses (e.g. ASL-LEX or ASLLRP style)? Each dataset needs a mapping to it.
 - **3D-LEX:** its export format (it may need a BVH/FBX reader, which would be a new dependency) and its license.
 - **Anthropic SDK:** should `textToGloss()` use `@anthropic-ai/sdk` (pointed at the proxy) or plain `fetch`? The SDK is a new dependency.
-- **Fingerspelling speed:** what default letters-per-second rate, to be set with a signer.
+- **Fingerspelling speed:** what default letters-per-second rate, to be set with a signer. Provisional: 2.
+- **Names with accents or punctuation** (José, O'Brien): how should they be fingerspelled? They are refused for now.
 
 ## Later
 
