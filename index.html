@@ -22,8 +22,8 @@
       }
       #controls :is(button, input, select) { font: inherit; }
       #play { min-width: 5em; }
-      #sentence, #spell, #sign { display: contents; }
-      #notation { width: 28em; }
+      #english, #sentence, #spell, #sign { display: contents; }
+      #english-text, #notation { width: 28em; }
       #notation-help { flex-basis: 100%; opacity: 0.8; }
       #word { width: 10em; }
       #speed-value { display: inline-block; min-width: 2em; }
@@ -35,6 +35,10 @@
     <div id="controls">
       <button id="play" type="button" disabled>Play test clip</button>
       <label><input id="loop" type="checkbox" /> Loop</label>
+      <form id="english">
+        <label>English <input id="english-text" type="text" autocomplete="off" value="Do you want coffee?" /></label>
+        <button id="english-button" type="submit" disabled>Translate and sign</button>
+      </form>
       <form id="sentence">
         <label>ASL gloss <input id="notation" type="text" autocomplete="off" spellcheck="false" value="HELLO MY NAME fs:JOHN" aria-describedby="notation-help" /></label>
         <button id="sentence-button" type="submit" disabled>Sign sentence</button>

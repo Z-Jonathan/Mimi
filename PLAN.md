@@ -139,14 +139,16 @@ This file connects the avatar-independent formats to one specific model. Swappin
 ## Text → gloss (LLM)
 
 - **Provider:** Claude API, mid-size model `claude-sonnet-5-5`.
-- **One entry point:** `textToGloss(text): Promise<Gloss>` in `src/gloss/textToGloss.ts`. Moving to a real backend later changes only this file.
+- **One entry point:** `textToGloss(text, dictionary): Promise<Gloss[]>` in `src/gloss/textToGloss.ts`, one `Gloss` per sentence. `dictionary` is the list in `public/signs.json`. It calls the API with `@anthropic-ai/sdk`, pointed at the proxy. Moving to a real backend later changes only this file.
 - **Key handling:** a Vite dev-server proxy (`/api/anthropic` → `https://api.anthropic.com`). The proxy adds `x-api-key` from `ANTHROPIC_API_KEY` in `.env`.
   - `.env` is git-ignored.
   - The variable has no `VITE_` prefix, so Vite never exposes it to the browser.
   - The proxy overwrites any key the browser sends.
+  - It forwards only `/v1/messages`, and only requests from the app's own page, so other websites can't spend the key.
   - Users never supply their own keys.
 - **Limits of the dev proxy:** it only runs under `vite dev`, so a built or previewed app has no text → gloss. Don't run the dev server with `--host` while the proxy is on, or anyone on the network can spend the key.
 - **Output:** structured outputs (`output_config.format`) with a JSON schema of the gloss format. The prompt includes the dictionary's gloss list, so the model picks signs that exist and fingerspells the rest.
+- **Prompt:** in `src/gloss/prompt.ts`. Its ASL grammar rules are a draft, to be confirmed by a fluent signer.
 - **Validation** (runs even on schema-valid output):
   - Every `gloss` is looked up in the dictionary. If it's missing, the validator fingerspells its `en` word.
   - If a gloss has no `en` word or can't be fingerspelled (numbers, `IX-…`, `CL:…`), the validator reports an error. It is never silently dropped.
@@ -232,7 +234,7 @@ This file connects the avatar-independent formats to one specific model. Swappin
 - Web: three.js + `@pixiv/three-vrm`, VRM 1.0 conventions.
 - Avatar: VRoid sample model, swappable through its face file.
 - LLM: Claude API (`claude-sonnet-5-5`) behind a Vite dev proxy. Key in `.env`.
-- Approved dependencies: Vitest; Python (uv) with numpy, scipy, smplx, torch.
+- Approved dependencies: Vitest; `@anthropic-ai/sdk`; Python (uv) with numpy, scipy, smplx, torch.
 
 ## Open questions
 
@@ -243,7 +245,6 @@ This file connects the avatar-independent formats to one specific model. Swappin
 - **NAME:** the rebuilt fingers are within about 1 cm of each other, so which hand lies on top isn't certain. A signer should check it.
 - **NO:** 3D-LEX's `no` recording (both hands over the mouth) doesn't look like the sign NO, so it isn't imported. A signer should say what it is.
 - **TOMORROW:** 3D-LEX's recording has the middle finger straight and the little finger loose. The importer curls both towards their neighbours (`curl` in `signs_3dlex.json`). A signer should check the handshape.
-- **Anthropic SDK:** should `textToGloss()` use `@anthropic-ai/sdk` (pointed at the proxy) or plain `fetch`? The SDK is a new dependency.
 - **Fingerspelling speed:** what default letters-per-second rate, to be set with a signer. Provisional: 2.
 - **Names with accents or punctuation** (José, O'Brien): how should they be fingerspelled? They are refused for now.
 

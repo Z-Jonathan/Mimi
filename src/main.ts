@@ -29,7 +29,10 @@ import {
   updateAvatar,
 } from './avatar/loadAvatar';
 import { MotionPlayer } from './avatar/motionPlayer';
+import { describeGloss } from './gloss/describeGloss';
+import type { Gloss } from './gloss/gloss';
 import { parseNotation } from './gloss/parseNotation';
+import { textToGloss } from './gloss/textToGloss';
 import type { Clip } from './motion/clip';
 import {
   DEFAULT_LETTERS_PER_SECOND,
@@ -50,6 +53,9 @@ const TEST_CLIP_URL = '/clips/TEST-MOTION.json';
 const canvas = document.querySelector<HTMLCanvasElement>('#app')!;
 const playButton = document.querySelector<HTMLButtonElement>('#play')!;
 const loopBox = document.querySelector<HTMLInputElement>('#loop')!;
+const englishForm = document.querySelector<HTMLFormElement>('#english')!;
+const englishInput = document.querySelector<HTMLInputElement>('#english-text')!;
+const englishButton = document.querySelector<HTMLButtonElement>('#english-button')!;
 const sentenceForm = document.querySelector<HTMLFormElement>('#sentence')!;
 const notationInput = document.querySelector<HTMLInputElement>('#notation')!;
 const sentenceButton = document.querySelector<HTMLButtonElement>('#sentence-button')!;
@@ -147,7 +153,7 @@ const spellingOptions = (): FingerspellOptions => ({
   doubles: doublesSelect.value as DoubleLetterStyle,
 });
 
-function playTimeline(next: Timeline): void {
+function playTimeline(next: Timeline, notes: readonly string[] = []): void {
   timeline = next;
   face = next;
   player.play(next, { loop: loopBox.checked });
@@ -156,6 +162,7 @@ function playTimeline(next: Timeline): void {
   const tags = [...new Set(next.faceTags.map((t) => t.type))];
   showStatus(
     [
+      ...notes,
       unreviewed.length > 0
         ? `Not reviewed by a signer: ${[...new Set(unreviewed)].join(', ')}`
         : 'Every sign and letter here has been reviewed by a signer.',
@@ -172,9 +179,35 @@ async function spell(): Promise<void> {
   playTimeline(fingerspell(word, await loadLetterClips(word), spellingOptions()));
 }
 
+async function signSentences(sentences: readonly Gloss[], notes?: readonly string[]): Promise<void> {
+  playTimeline(sequence(sentences, await loadSentenceClips(sentences), spellingOptions()), notes);
+}
+
 async function signSentence(): Promise<void> {
-  const sentences = parseNotation(notationInput.value);
-  playTimeline(sequence(sentences, await loadSentenceClips(sentences), spellingOptions()));
+  await signSentences(parseNotation(notationInput.value));
+}
+
+async function signEnglish(): Promise<void> {
+  showStatus('Translating to ASL gloss…');
+  const sentences = await textToGloss(englishInput.value, await loadSignList());
+  await signSentences(sentences, [
+    `Gloss, translated by Claude and not checked by a signer:\n${describeGloss(sentences)}`,
+  ]);
+}
+
+function enableEnglish(): void {
+  englishForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    // One translation at a time: each one costs money.
+    englishButton.disabled = true;
+    signEnglish()
+      .catch((err: unknown) => {
+        player.stop();
+        showStatus(err instanceof Error ? err.message : String(err), 'error');
+      })
+      .finally(() => (englishButton.disabled = false));
+  });
+  englishButton.disabled = false;
 }
 
 function enableSentences(): void {
@@ -269,6 +302,7 @@ async function start(): Promise<void> {
   enableSigns(await loadSignList());
   enableSpelling();
   enableSentences();
+  enableEnglish();
 
   for (const w of warnings) console.warn(`[face] ${w}`);
   showStatus(
