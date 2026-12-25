@@ -1,6 +1,7 @@
 import type { VRMHumanBoneName } from '@pixiv/three-vrm';
 import { Quaternion } from 'three';
 import { REST_POSE, type Pose } from '../avatar/restPose';
+import { BROW_TAGS, HEAD_MOVEMENT_TAGS } from '../gloss/faceTags';
 import type { Gloss, SignEntry } from '../gloss/gloss';
 import { ease, posesBetween, REST_BLEND_FRAMES } from './blend';
 import { FPS, type Clip, type FaceFrame } from './clip';
@@ -72,6 +73,27 @@ function partOf(entry: SignEntry, clips: ReadonlyMap<string, Clip>, options: Fin
 }
 
 /**
+ * Tags that both set the brows, or both move the head, can't share a sign: how
+ * they would combine is still to be settled with a signer (PLAN.md, Open questions).
+ */
+function checkFace({ signs, face }: Gloss): void {
+  for (const { type, from, to } of face) {
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || from > to || to >= signs.length) {
+      throw new SequenceError(`${type} covers signs ${from} to ${to}, but the sentence has signs 0 to ${signs.length - 1}.`);
+    }
+  }
+  for (const group of [BROW_TAGS, HEAD_MOVEMENT_TAGS]) {
+    const tags = face.filter((f) => group.includes(f.type)).sort((a, b) => a.from - b.from || a.to - b.to);
+    tags.forEach((tag, i) => {
+      const next = tags[i + 1];
+      if (next && next.from <= tag.to) {
+        throw new SequenceError(`${tag.type} and ${next.type} can't cover the same sign yet.`);
+      }
+    });
+  }
+}
+
+/**
  * Joins signs into one motion timeline. Every sentence starts and ends at rest.
  * `clips` must hold every sign and letter used; a missing one is an error.
  */
@@ -85,6 +107,7 @@ export function sequence(
   const frames: Pose[] = [{ ...REST_POSE }];
   const clipFace: FaceFrame[] = [{}];
   const segments: Segment[] = [];
+  const faceTags: Timeline['faceTags'] = [];
 
   /** Blends from the last frame to the start of `part`, then adds `part`. */
   const append = (part: Part, blendFrames?: number): void => {
@@ -101,14 +124,17 @@ export function sequence(
     segments.push(...part.segments.map((s) => ({ ...s, start: s.start + offset, end: s.end + offset })));
   };
 
-  for (const { signs, face } of sentences) {
+  for (const sentence of sentences) {
+    const { signs, face } = sentence;
     if (signs.length === 0) throw new SequenceError('A sentence has no signs.');
-    // Milestone 6 turns these into faceTags. Until then, refuse rather than drop grammar.
-    if (face.length > 0) {
-      throw new SequenceError(`Facial grammar can't be signed yet: ${face.map((f) => f.type).join(', ')}.`);
-    }
-    signs.forEach((entry, i) => append(partOf(entry, clips, options), i === 0 ? REST_BLEND_FRAMES : undefined));
+    checkFace(sentence);
+    const ranges = signs.map((entry, i) => {
+      const part = partOf(entry, clips, options);
+      append(part, i === 0 ? REST_BLEND_FRAMES : undefined);
+      return { start: frames.length - part.frames.length, end: frames.length - 1 };
+    });
+    faceTags.push(...face.map(({ type, from, to }) => ({ type, start: ranges[from]!.start, end: ranges[to]!.end })));
     append({ frames: [{ ...REST_POSE }], clipFace: [{}], segments: [] }, REST_BLEND_FRAMES);
   }
-  return { fps: FPS, frames, clipFace, faceTags: [], segments };
+  return { fps: FPS, frames, clipFace, faceTags, segments };
 }

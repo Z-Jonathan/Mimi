@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import avatarFace from '../../public/avatars/AvatarSample_A.face.json';
+import type { FaceFrame } from '../motion/clip';
 import {
   FaceMappingError,
   findUnknownTargets,
+  findUnmappedFace,
   findUnmappedTags,
+  keepKnownTargets,
   parseFaceMapping,
 } from './faceMapping';
 
@@ -65,5 +69,27 @@ describe('committed face files', () => {
   it.each(files)('%s parses and names its own avatar', (path, json) => {
     const m = parseFaceMapping(json);
     expect(m.avatar).toBe(path.split('/').pop()!.replace(/\.face\.json$/, ''));
+  });
+});
+
+describe('findUnmappedFace', () => {
+  const m = parseFaceMapping(valid);
+
+  it('names the tags and ARKit weights the avatar cannot show', () => {
+    const faceTags = (['topic', 'wh-question', 'negation'] as const).map((type) => ({ type, start: 0, end: 1 }));
+    const clipFace: FaceFrame[] = [{ browInnerUp: 1, jawOpen: 0 }, { cheekPuff: 0.2 }];
+    expect(findUnmappedFace(m, { faceTags, clipFace })).toEqual(['topic', 'cheekPuff']);
+  });
+
+  it('counts targets the avatar lacks as unmapped', () => {
+    const known = keepKnownTargets(m, { morph: () => false, expression: () => true });
+    const faceTags = (['yes-no-question', 'wh-question'] as const).map((type) => ({ type, start: 0, end: 1 }));
+    expect(findUnmappedFace(known, { faceTags, clipFace: [] })).toEqual(['yes-no-question']);
+  });
+});
+
+describe('AvatarSample_A.face.json', () => {
+  it('maps every brow tag', () => {
+    expect(findUnmappedTags(parseFaceMapping(avatarFace))).toEqual([]);
   });
 });

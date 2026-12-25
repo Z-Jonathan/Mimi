@@ -1,5 +1,19 @@
 {
   "avatar": "AvatarSample_A",
-  "tags": {},
-  "arkit": {}
+  "tags": {
+    "yes-no-question": [{ "morph": "Fcl_BRW_Surprised", "weight": 1.0 }],
+    "wh-question": [{ "morph": "Fcl_BRW_Angry", "weight": 0.8 }],
+    "topic": [{ "morph": "Fcl_BRW_Surprised", "weight": 1.0 }],
+    "conditional": [{ "morph": "Fcl_BRW_Surprised", "weight": 1.0 }]
+  },
+  "arkit": {
+    "browInnerUp": [{ "morph": "Fcl_BRW_Surprised", "weight": 0.6 }],
+    "browOuterUpLeft": [{ "morph": "Fcl_BRW_Surprised", "weight": 0.2 }],
+    "browOuterUpRight": [{ "morph": "Fcl_BRW_Surprised", "weight": 0.2 }],
+    "browDownLeft": [{ "morph": "Fcl_BRW_Angry", "weight": 0.5 }],
+    "browDownRight": [{ "morph": "Fcl_BRW_Angry", "weight": 0.5 }],
+    "eyeBlinkLeft": [{ "morph": "Fcl_EYE_Close_L", "weight": 1.0 }],
+    "eyeBlinkRight": [{ "morph": "Fcl_EYE_Close_R", "weight": 1.0 }],
+    "jawOpen": [{ "morph": "Fcl_MTH_A", "weight": 1.0 }]
+  }
 }

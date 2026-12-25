@@ -98,6 +98,7 @@ describe('MotionPlayer.frame', () => {
     expect(player.frame).toBe(0);
     player.update(1.5 / 30);
     expect(player.frame).toBe(1);
+    expect(player.position).toBeCloseTo(1.5);
     player.stop();
     expect(player.frame).toBeNull();
   });

@@ -112,8 +112,30 @@ describe('sequence', () => {
   it('never drops what it cannot sign', () => {
     expect(() => sign('HELLO ELEPHANT')).toThrow(/Not in the sign dictionary: ELEPHANT/);
     expect(() => sign('HELLO fs:R2D2')).toThrow(FingerspellError);
-    const question: Gloss = { signs: [{ gloss: 'YOU' }], face: [{ type: 'yes-no-question', from: 0, to: 0 }] };
-    expect(() => sequence([question], clips)).toThrow(/yes-no-question/);
+  });
+
+  it('turns face ranges into frame ranges, in every sentence', () => {
+    const { faceTags, segments } = sign('HELLO. topic(fs:JOHN) wh-question(YOU negation(WANT)) WHO');
+    const of = (gloss: string) => segments.find((s) => s.gloss === gloss)!;
+    expect(faceTags).toEqual([
+      { type: 'topic', start: of('FS-J').start, end: of('FS-N').end },
+      { type: 'wh-question', start: of('YOU').start, end: of('WANT').end },
+      { type: 'negation', start: of('WANT').start, end: of('WANT').end },
+    ]);
+  });
+
+  it('refuses face ranges outside the sentence', () => {
+    for (const [from, to] of [[0, 1], [-1, 0], [1, 0], [0, 0.5]] as const) {
+      const gloss: Gloss = { signs: [{ gloss: 'YOU' }], face: [{ type: 'topic', from, to }] };
+      expect(() => sequence([gloss], clips)).toThrow(/topic covers signs/);
+    }
+  });
+
+  it('refuses two brow tags, or two head movements, on one sign', () => {
+    expect(() => sign('topic(YOU wh-question(WANT))')).toThrow(/topic and wh-question/);
+    expect(() => sign('conditional(YOU yes-no-question(WANT))')).toThrow(/can't cover the same sign/);
+    expect(() => sign('negation(affirmation(YOU))')).toThrow(/can't cover the same sign/);
+    expect(() => sign('yes-no-question(negation(YOU))')).not.toThrow();
   });
 
   it('refuses empty input', () => {

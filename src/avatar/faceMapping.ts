@@ -1,4 +1,5 @@
 import { BROW_TAGS, isFaceTag, type FaceTag } from '../gloss/faceTags';
+import type { Timeline } from '../motion/timeline';
 
 /** One thing a face tag or ARKit name drives on a specific avatar. */
 export type FaceTarget =
@@ -63,10 +64,46 @@ export function findUnmappedTags(mapping: FaceMapping): FaceTag[] {
   return BROW_TAGS.filter((tag) => (mapping.tags[tag]?.length ?? 0) === 0);
 }
 
+/**
+ * What a motion asks the face to do that this avatar can't show. These must be
+ * reported, never silently dropped.
+ */
+export function findUnmappedFace(
+  mapping: FaceMapping,
+  { faceTags, clipFace }: Pick<Timeline, 'faceTags' | 'clipFace'>,
+): string[] {
+  const unmappedTags = findUnmappedTags(mapping);
+  const names = new Set<string>(faceTags.map((t) => t.type).filter((type) => unmappedTags.includes(type)));
+  for (const frame of clipFace) {
+    for (const [name, weight] of Object.entries(frame)) {
+      if (weight > 0 && !mapping.arkit[name]?.length) names.add(name);
+    }
+  }
+  return [...names];
+}
+
+/** Which morphs and expressions the loaded avatar has. */
+export interface AvatarFace {
+  morph: (name: string) => boolean;
+  expression: (name: string) => boolean;
+}
+
+/** The mapping without the targets the avatar lacks, so that what they leave unmapped gets reported. */
+export function keepKnownTargets(mapping: FaceMapping, has: AvatarFace): FaceMapping {
+  const keep = <T extends object>(entries: T): T =>
+    Object.fromEntries(
+      Object.entries(entries).map(([name, targets]: [string, FaceTarget[]]) => [
+        name,
+        targets.filter((t) => ('morph' in t ? has.morph(t.morph) : has.expression(t.expression))),
+      ]),
+    ) as T;
+  return { ...mapping, tags: keep(mapping.tags), arkit: keep(mapping.arkit) };
+}
+
 /** Targets that name a morph or expression the loaded avatar doesn't have. */
 export function findUnknownTargets(
   mapping: FaceMapping,
-  has: { morph: (name: string) => boolean; expression: (name: string) => boolean },
+  has: AvatarFace,
 ): string[] {
   const unknown = new Set<string>();
   const all = [...Object.values(mapping.tags), ...Object.values(mapping.arkit)];

@@ -2,6 +2,7 @@ import { VRMLoaderPlugin, VRMUtils, type VRM } from '@pixiv/three-vrm';
 import type { Mesh, Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { findMissingFingerBones } from './bones';
+import type { FaceWeights } from './faceGrammar';
 import { parseFaceMapping, type FaceMapping } from './faceMapping';
 import { REST_POSE, toModelSpace, type Pose } from './restPose';
 
@@ -70,6 +71,23 @@ export function setPose(vrm: VRM, pose: Pose): void {
 
 export function setRestPose(vrm: VRM): void {
   setPose(vrm, REST_POSE);
+}
+
+/**
+ * Updates the avatar for this display frame, with `face` on it. Morphs are set
+ * after the update, because three-vrm resets the ones its expressions use.
+ */
+export function updateAvatar(vrm: VRM, face: FaceWeights, delta: number): void {
+  for (const [name, weight] of face.expressions) vrm.expressionManager?.setValue(name, weight);
+  vrm.update(delta);
+  vrm.scene.traverse((obj) => {
+    const { morphTargetDictionary: dict, morphTargetInfluences: influences } = obj as Mesh;
+    if (!dict || !influences) return;
+    for (const [name, weight] of face.morphs) {
+      const index = dict[name];
+      if (index !== undefined) influences[index] = weight;
+    }
+  });
 }
 
 /** Every morph target name on the avatar's meshes. */

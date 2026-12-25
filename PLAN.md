@@ -131,7 +131,8 @@ This file connects the avatar-independent formats to one specific model. Swappin
 | `topic` | raised, held over the topic | slightly back |
 | `conditional` | raised during the "if" part | — |
 
-- Brows and head posture ramp in and out over about 100–150 ms.
+- Brows and head posture ramp in and out over about 150 ms. The ramps fall just outside the tagged signs, so the signs themselves get the full expression.
+- Provisional sizes, to be set with a signer: pitch 6° forward (`yes-no-question`), 10° forward (`wh-question`), 5° back (`topic`); shake 12° each way and nod 10° forward, both twice a second. They are in `src/avatar/faceGrammar.ts`.
 - Head movement is layered onto the clip's neck and head rotations. "Forward" and "back" are approximated with neck and head pitch.
 - Deferred to v2: relative clauses, rhetorical questions, mouth morphemes (MM, CHA, etc.).
 
@@ -193,6 +194,9 @@ This file connects the avatar-independent formats to one specific model. Swappin
 6. **Facial grammar.**
    - Turn `face` tags into timeline `faceTags`.
    - The avatar stage applies them through the face file plus the head-movement layer, and applies `clipFace` through the face file's `arkit` section.
+   - In the demo notation, a tag wraps the signs it covers, and tags can nest: `topic(COFFEE) yes-no-question(YOU WANT)`.
+   - Two brow tags, or a shake and a nod, on the same sign are an error for now (see Open questions).
+   - No clip has `face` data yet, so `clipFace` is only covered by tests.
 7. **Text → gloss.** `textToGloss()`, the Vite proxy, the prompt, and the validator, as specified above.
 8. **Review.**
    - A review page where a signer can play a sign or sentence, slow it down, loop it, and mark pass or fail with notes. The page exports the results as JSON, and a script writes them back into the clips.
@@ -232,7 +236,8 @@ This file connects the avatar-independent formats to one specific model. Swappin
 
 ## Open questions
 
-- **Face tags:** a fluent signer must confirm each tag's brows and head behavior. How do tags combine when they overlap (e.g. `negation` inside a `yes-no-question`)? Proposed: head movements (shake, nod) add on top of head posture, and two posture tags can't overlap in v1.
+- **Face tags:** a fluent signer must confirm each tag's brows and head behavior. How do tags combine when they overlap (e.g. `negation` inside a `yes-no-question`)? Proposed: head movements (shake, nod) add on top of head posture, and two posture tags can't overlap in v1. Built this way provisionally; `conditional` counts as a posture tag, because it also sets the brows.
+- **Raised brows are hard to see on AvatarSample_A.** Its bangs cover most of the brows and its brow raise is small, so `yes-no-question`, `topic` and `conditional` barely show. Drawing the brows over the hair was tried and looked wrong. Use a model with a clear forehead?
 - **Numbers:** ASL numbers aren't fingerspelled. How do we handle numbers in replies before we have number signs?
 - **Gloss naming:** which convention do we use for dictionary glosses (e.g. ASL-LEX or ASLLRP style)? Each dataset needs a mapping to it.
 - **NAME:** the rebuilt fingers are within about 1 cm of each other, so which hand lies on top isn't certain. A signer should check it.

@@ -23,7 +23,8 @@
       #controls :is(button, input, select) { font: inherit; }
       #play { min-width: 5em; }
       #sentence, #spell, #sign { display: contents; }
-      #notation { width: 20em; }
+      #notation { width: 28em; }
+      #notation-help { flex-basis: 100%; opacity: 0.8; }
       #word { width: 10em; }
       #speed-value { display: inline-block; min-width: 2em; }
       #current { min-width: 1.2em; font-size: 24px; line-height: 1; font-weight: 600; text-align: center; }
@@ -35,7 +36,7 @@
       <button id="play" type="button" disabled>Play test clip</button>
       <label><input id="loop" type="checkbox" /> Loop</label>
       <form id="sentence">
-        <label>ASL gloss <input id="notation" type="text" autocomplete="off" spellcheck="false" value="HELLO MY NAME fs:JOHN" /></label>
+        <label>ASL gloss <input id="notation" type="text" autocomplete="off" spellcheck="false" value="HELLO MY NAME fs:JOHN" aria-describedby="notation-help" /></label>
         <button id="sentence-button" type="submit" disabled>Sign sentence</button>
       </form>
       <form id="sign">
@@ -48,6 +49,7 @@
         <label>Double letters <select id="doubles"></select></label>
         <button id="spell-button" type="submit" disabled>Spell</button>
       </form>
+      <div id="notation-help">Facial grammar wraps the signs it covers: yes-no-question(YOU WANT COFFEE). Also wh-question, negation, affirmation, topic, conditional.</div>
       <output id="current" aria-label="Sign or letter on show"></output>
     </div>
     <div id="status" role="status"></div>

@@ -51,9 +51,18 @@ export class MotionPlayer {
     return this.motion !== null;
   }
 
+  /**
+   * Where the next `update` will sample the motion: a frame index that may fall
+   * between two frames. Null when nothing plays.
+   */
+  get position(): number | null {
+    return this.motion && Math.min(this.time * this.motion.fps, this.motion.frames.length - 1);
+  }
+
   /** Index of the frame on show, or null when nothing plays. */
   get frame(): number | null {
-    return this.motion && Math.min(Math.floor(this.time * this.motion.fps), this.motion.frames.length - 1);
+    const position = this.position;
+    return position === null ? null : Math.floor(position);
   }
 
   /** Starts `motion` from its first frame, replacing whatever was playing. */

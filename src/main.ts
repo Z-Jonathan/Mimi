@@ -9,7 +9,15 @@ import {
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { findUnknownTargets, findUnmappedTags } from './avatar/faceMapping';
+import { activeTags, addHeadMovement, faceWeights, type FaceMotion } from './avatar/faceGrammar';
+import {
+  findUnknownTargets,
+  findUnmappedFace,
+  findUnmappedTags,
+  keepKnownTargets,
+  type AvatarFace,
+  type FaceMapping,
+} from './avatar/faceMapping';
 import {
   avatarUrls,
   loadAvatar,
@@ -18,6 +26,7 @@ import {
   morphNames,
   setPose,
   setRestPose,
+  updateAvatar,
 } from './avatar/loadAvatar';
 import { MotionPlayer } from './avatar/motionPlayer';
 import { parseNotation } from './gloss/parseNotation';
@@ -88,20 +97,42 @@ window.addEventListener('resize', resize);
 resize();
 
 let vrm: VRM | undefined;
+let faceMapping: FaceMapping = { avatar: '', tags: {}, arkit: {} };
 const player = new MotionPlayer();
 /** The timeline being played. Null when the player has a single clip or nothing. */
 let timeline: Timeline | null = null;
+/** The face of whatever is being played. */
+let face: FaceMotion | null = null;
 const clock = new Clock();
 renderer.setAnimationLoop(() => {
   const delta = clock.getDelta();
   if (vrm) {
-    setPose(vrm, player.update(delta));
-    vrm.update(delta);
+    // Read before `update`, which moves on to the next moment.
+    const position = player.position;
+    const pose = player.update(delta);
+    const playing = position === null ? null : face;
+    setPose(vrm, playing ? addHeadMovement(pose, activeTags(playing, position!)) : pose);
+    updateAvatar(vrm, faceWeights(faceMapping, playing, position ?? 0), delta);
   }
   playButton.textContent = player.playing ? 'Stop' : 'Play test clip';
   currentEl.textContent = currentSign();
   renderer.render(scene, camera);
 });
+
+function playClip(clip: Clip): void {
+  timeline = null;
+  face = { fps: clip.fps, clipFace: clip.face ?? [], faceTags: [] };
+  player.play(clip, { loop: loopBox.checked });
+}
+
+/** Warns about anything `motion` asks of the face that this avatar can't show. */
+function faceWarnings(motion: FaceMotion): string[] {
+  const unmapped = findUnmappedFace(faceMapping, motion);
+  if (unmapped.length === 0) return [];
+  const warning = `This avatar can't show: ${unmapped.join(', ')}. Add them to its face file.`;
+  console.warn(`[face] ${warning}`);
+  return [warning];
+}
 
 /** The sign or letter on show right now. */
 function currentSign(): string {
@@ -118,13 +149,21 @@ const spellingOptions = (): FingerspellOptions => ({
 
 function playTimeline(next: Timeline): void {
   timeline = next;
+  face = next;
   player.play(next, { loop: loopBox.checked });
 
   const unreviewed = next.segments.filter((s) => !s.reviewed).map((s) => s.gloss);
+  const tags = [...new Set(next.faceTags.map((t) => t.type))];
   showStatus(
-    unreviewed.length > 0
-      ? `Not reviewed by a signer: ${[...new Set(unreviewed)].join(', ')}`
-      : 'Every sign and letter here has been reviewed by a signer.',
+    [
+      unreviewed.length > 0
+        ? `Not reviewed by a signer: ${[...new Set(unreviewed)].join(', ')}`
+        : 'Every sign and letter here has been reviewed by a signer.',
+      tags.length > 0 ? `Facial grammar is a draft, not confirmed by a signer: ${tags.join(', ')}` : '',
+      ...faceWarnings(next),
+    ]
+      .filter(Boolean)
+      .join('\n'),
   );
 }
 
@@ -169,13 +208,13 @@ function enableSpelling(): void {
 
 async function sign(): Promise<void> {
   const clip = await loadClip(`/clips/${glossSelect.value}.json`);
-  timeline = null;
-  player.play(clip, { loop: loopBox.checked });
+  playClip(clip);
   showStatus(
     [
       `${clip.gloss}, from ${clip.source} (${clip.sourceId}).`,
       clip.reviewed ? 'Reviewed by a signer.' : 'Not reviewed by a signer.',
       clip.reviewNotes,
+      ...faceWarnings(face!),
     ]
       .filter(Boolean)
       .join('\n'),
@@ -197,10 +236,7 @@ function enableSigns(glosses: string[]): void {
 function enableControls(clip: Clip): void {
   playButton.addEventListener('click', () => {
     if (player.playing) player.stop();
-    else {
-      timeline = null;
-      player.play(clip, { loop: loopBox.checked });
-    }
+    else playClip(clip);
   });
   playButton.disabled = false;
 }
@@ -220,14 +256,15 @@ async function start(): Promise<void> {
   if (unmapped.length > 0) warnings.push(`Face tags with no brow mapping yet: ${unmapped.join(', ')}`);
   const morphs = morphNames(vrm.scene);
   const loaded = vrm;
-  const unknown = findUnknownTargets(mapping, {
+  const has: AvatarFace = {
     morph: (m) => morphs.has(m),
     expression: (e) => loaded.expressionManager?.getExpression(e) != null,
-  });
+  };
+  const unknown = findUnknownTargets(mapping, has);
+  faceMapping = keepKnownTargets(mapping, has);
   if (unknown.length > 0) warnings.push(`Face file names things this avatar lacks: ${unknown.join(', ')}`);
 
   const clip = await loadClip(TEST_CLIP_URL);
-  if (clip.face) warnings.push(`${clip.gloss} has face data, which the player can't show yet.`);
   enableControls(clip);
   enableSigns(await loadSignList());
   enableSpelling();

@@ -27,3 +27,6 @@ export const BROW_TAGS: readonly FaceTag[] = [
   'topic',
   'conditional',
 ];
+
+/** Tags that move the head back and forth. They add on top of a brow tag. */
+export const HEAD_MOVEMENT_TAGS: readonly FaceTag[] = ['negation', 'affirmation'];
