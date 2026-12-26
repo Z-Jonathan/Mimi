@@ -183,7 +183,7 @@ This file connects the avatar-independent formats to one specific model. Swappin
      - resamples to 30 fps;
      - handles `flat_hand_mean` for the hand poses.
    - A separate converter for 3D-LEX's mocap format (`import_3dlex.py`, reading its GLB export). Signs are listed in `tools/signs_3dlex.json`.
-   - Some 3D-LEX animation files hold no motion (HELLO, NAME, ME, LIKE, GOOD, LEARN, FRIEND, AFTER and others). `rebuild_3dlex.py` recovers signs from the raw markers and gloves, learning from 14 signs by the same signer that have both. Used for HELLO and NAME. Average error on signs left out of the fit: arms 2–4°, hands about 4°, fingers under 1°. Signs by other performers need their own references.
+   - Some 3D-LEX animation files hold no motion (HELLO, NAME, ME, LIKE, GOOD, LEARN, FRIEND, AFTER and others). `rebuild_3dlex.py` recovers signs from the raw markers and gloves, learning from 14 signs by the same signer that have both. Used for HELLO, NAME and ME (imported as `IX-1`). Average error on signs left out of the fit: arms 2–4°, hands about 4°, fingers under 1°. Signs by other performers need their own references.
    - One of 3D-LEX's signers is left-handed. Those signs are mirrored, so every clip is right-handed like the fingerspelling.
    - Import about 20 common signs. Record each license in `data/LICENSES.md` **before** downloading.
    - SMPL-X/MANO model files and raw data stay in `data/raw/`.
@@ -243,6 +243,7 @@ This file connects the avatar-independent formats to one specific model. Swappin
 - **Numbers:** ASL numbers aren't fingerspelled. How do we handle numbers in replies before we have number signs?
 - **Gloss naming:** which convention do we use for dictionary glosses (e.g. ASL-LEX or ASLLRP style)? Each dataset needs a mapping to it.
 - **NAME:** the rebuilt fingers are within about 1 cm of each other, so which hand lies on top isn't certain. A signer should check it.
+- **IX-3 (he, she, it, they):** 3D-LEX has no recording of it. Its THERE points only about 11° away from its YOU, so it would read as "you". Until there is a source, a reply that needs `IX-3` is refused with an error. A signer should also say where IX-3 should point when the person isn't present.
 - **NO:** 3D-LEX's `no` recording (both hands over the mouth) doesn't look like the sign NO, so it isn't imported. A signer should say what it is.
 - **TOMORROW:** 3D-LEX's recording has the middle finger straight and the little finger loose. The importer curls both towards their neighbours (`curl` in `signs_3dlex.json`). A signer should check the handshape.
 - **Fingerspelling speed:** what default letters-per-second rate, to be set with a signer. Provisional: 2.

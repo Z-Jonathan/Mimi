@@ -1,6 +1,7 @@
 {
   "HELLO": {"file": "hello", "rebuild": true, "mirror": true},
   "NAME": {"file": "name", "rebuild": true, "mirror": true},
+  "IX-1": {"file": "me", "rebuild": true, "mirror": true},
   "MY": {"file": "my"},
   "YOU": {"file": "you", "mirror": true},
   "YOUR": {"file": "your", "mirror": true},

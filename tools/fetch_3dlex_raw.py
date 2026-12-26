@@ -72,7 +72,7 @@ def extract(url, entry):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("signs", nargs="*", default=[*rebuild_3dlex.REFERENCES, "hello", "name"])
+    parser.add_argument("signs", nargs="*", default=[*rebuild_3dlex.REFERENCES, "hello", "name", "me"])
     signs = parser.parse_args().signs
     with ThreadPoolExecutor(4) as pool:
         archives = dict(zip(ARCHIVES, pool.map(directory, ARCHIVES.values())))

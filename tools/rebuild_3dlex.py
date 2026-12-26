@@ -29,7 +29,7 @@ DATA = Path(__file__).resolve().parent.parent / "data" / "raw" / "3dlex"
 RAW = DATA / "raw"
 ANIMATIONS = DATA / "ASL_ANIM_GLB.zip"
 
-PERFORMER = "04"  # signed HELLO and NAME, and all of the references
+PERFORMER = "04"  # signed HELLO, NAME and ME, and all of the references
 REFERENCES = [
     "down", "heaven", "monkey", "count", "misunderstand", "save", "fruit",
     "home", "hockey", "idea", "north", "bright", "center", "tennis",
