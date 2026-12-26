@@ -18,3 +18,8 @@ export interface Timeline {
   faceTags: { type: FaceTag; start: number; end: number }[];
   segments: Segment[];
 }
+
+/** The sign or letter on show at `frame`, if any. */
+export function segmentAt({ segments }: Timeline, frame: number | null): Segment | undefined {
+  return frame === null ? undefined : segments.find((s) => s.start <= frame && frame <= s.end);
+}

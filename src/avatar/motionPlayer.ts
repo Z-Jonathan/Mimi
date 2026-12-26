@@ -45,7 +45,8 @@ export function samplePose(motion: Motion, seconds: number): Pose {
 export class MotionPlayer {
   private motion: Motion | null = null;
   private time = 0;
-  private loop = false;
+  /** Whether to start over at the end. Can change while playing. */
+  loop = false;
 
   get playing(): boolean {
     return this.motion !== null;
