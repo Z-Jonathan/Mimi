@@ -28,7 +28,7 @@ export async function loadSignList(): Promise<string[]> {
 const cache = new Map<string, Clip>();
 
 /** Fetches each clip once. The returned map may hold other clips too. */
-async function loadClips(glosses: readonly string[]): Promise<ReadonlyMap<string, Clip>> {
+export async function loadClips(glosses: readonly string[]): Promise<ReadonlyMap<string, Clip>> {
   const needed = [...new Set(glosses)].filter((g) => !cache.has(g));
   await Promise.all(needed.map(async (gloss) => cache.set(gloss, await loadClip(`/clips/${gloss}.json`))));
   return cache;

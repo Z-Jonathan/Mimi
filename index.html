@@ -21,6 +21,7 @@
         background: rgba(0, 0, 0, 0.55); padding: 8px 12px; border-radius: 6px;
       }
       #controls :is(button, input, select) { font: inherit; }
+      #controls a { color: #9cc4ff; }
       #play { min-width: 5em; }
       #english, #sentence, #spell, #sign { display: contents; }
       #english-text, #notation { width: 28em; }
@@ -54,6 +55,7 @@
         <button id="spell-button" type="submit" disabled>Spell</button>
       </form>
       <div id="notation-help">Facial grammar wraps the signs it covers: yes-no-question(YOU WANT COFFEE). Also wh-question, negation, affirmation, topic, conditional.</div>
+      <a href="/review.html">Review signs</a>
       <output id="current" aria-label="Sign or letter on show"></output>
     </div>
     <div id="status" role="status"></div>

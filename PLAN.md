@@ -89,6 +89,30 @@ The sequencer's output, and the only thing the avatar stage reads.
 - `faceTags`: the gloss `face` ranges, converted to frame ranges (inclusive).
 - `segments`: which sign plays where. Used for debugging, the review UI, and flagging unreviewed signs.
 
+### Review file
+
+What a signer exports from the review page (`review.html`). `tools/apply_reviews.py` reads it.
+
+```json
+{
+  "format": "mimi-review",
+  "version": 1,
+  "reviewer": "A Signer",
+  "fluentSigner": true,
+  "clips": [
+    { "gloss": "COFFEE", "result": "fail", "notes": "…", "fingerprint": "9f2c…", "reviewedOn": "2026-12-26" }
+  ],
+  "sentences": [
+    { "notation": "HELLO MY NAME fs:JOHN", "result": "pass", "notes": "", "fingerprint": "51ab…", "reviewedOn": "2026-12-26" }
+  ]
+}
+```
+
+- `result` is `pass` or `fail`. A fail needs notes.
+- `fingerprint` is a hash of the motion the signer saw (`src/review/fingerprint.ts`). If the clip has changed since, its review is refused.
+- A pass sets the clip's `reviewed` to `true`. A fail leaves it `false`. Both fill in `reviewedBy`, `reviewedOn` and `reviewNotes`, so a failed clip is one with a `reviewedBy` but `reviewed: false`.
+- Sentence reviews judge joins, timing and facial grammar. They never mark a clip as reviewed. They are kept in `data/sentence_reviews.json`.
+
 ### Avatar face mapping: `public/avatars/<name>.face.json`
 
 This file connects the avatar-independent formats to one specific model. Swapping avatars means swapping this file. No code changes.
@@ -202,6 +226,9 @@ This file connects the avatar-independent formats to one specific model. Swappin
 7. **Text → gloss.** `textToGloss()`, the Vite proxy, the prompt, and the validator, as specified above.
 8. **Review.**
    - A review page where a signer can play a sign or sentence, slow it down, loop it, and mark pass or fail with notes. The page exports the results as JSON, and a script writes them back into the clips.
+   - Signs and letters are played through the sequencer, trimmed as they are in a sentence. Sentences are typed in the demo notation.
+   - Reviews are kept in the signer's browser, separately for each name, until they are exported.
+   - To apply a review: `uv run apply_reviews.py REVIEW.json` in `tools/`.
    - Recruit reviewers early. Fingerspelling gets reviewed right after milestone 3, not at the end.
 
 **First demo (end of milestone 5):** type `HELLO MY NAME fs:JOHN` and the avatar signs it.

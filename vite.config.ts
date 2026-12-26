@@ -25,6 +25,7 @@ export default defineConfig(({ mode }) => {
     },
     // `vite preview` would otherwise reuse the proxy above.
     preview: { proxy: {} },
+    build: { rolldownOptions: { input: ['index.html', 'review.html'] } },
     test: {
       environment: 'node',
       include: ['src/**/*.test.ts'],

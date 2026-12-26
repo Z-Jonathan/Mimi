@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mimi: sign review</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; background: #20232a; color: #e8e8e8; font: 15px/1.45 system-ui, sans-serif; }
+      body { display: grid; grid-template-columns: 300px minmax(0, 1fr) 340px; }
+      :is(button, input, select, textarea) { font: inherit; }
+      aside { padding: 16px; overflow-y: auto; background: #191b21; }
+      h1 { font-size: 18px; margin: 0 0 12px; }
+      h2 { font-size: 14px; margin: 20px 0 6px; }
+      a { color: #9cc4ff; }
+      p { margin: 0 0 12px; }
+      label { display: block; }
+      input[type='text'], textarea { width: 100%; padding: 6px 8px; }
+      #stage { position: relative; min-width: 0; min-height: 0; }
+      #app { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      #current { position: absolute; left: 16px; top: 12px; font-size: 28px; font-weight: 600; }
+      #playback {
+        position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 16px; background: rgba(0, 0, 0, 0.55);
+        display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
+      }
+      #pause { min-width: 5.5em; }
+      .items { list-style: none; margin: 0; padding: 0; }
+      .items.letters { display: grid; grid-template-columns: repeat(4, 1fr); }
+      .items button {
+        display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 4px 8px; text-align: left;
+        color: inherit; background: none; border: 0; border-radius: 4px; cursor: pointer; overflow-wrap: anywhere;
+      }
+      .items button:hover { background: #2a2e38; }
+      .items button[aria-current='true'] { background: #34507a; }
+      .mark { flex: none; }
+      .pass { color: #7ddc9a; }
+      .fail { color: #ff9a8f; }
+      #name { font-size: 22px; font-weight: 600; margin: 0 0 8px; overflow-wrap: anywhere; }
+      #about { white-space: pre-wrap; opacity: 0.85; }
+      #verdict { border: 0; margin: 0 0 12px; padding: 0; }
+      #verdict:disabled { opacity: 0.5; }
+      #results { display: flex; gap: 8px; margin: 10px 0; }
+      #results button { flex: 1; padding: 8px; }
+      #results button[aria-pressed='true'] { outline: 3px solid #9cc4ff; }
+      #message { white-space: pre-wrap; min-height: 1.45em; }
+      #message.error { color: #ff9a8f; }
+    </style>
+  </head>
+  <body>
+    <aside>
+      <h1>Sign review</h1>
+      <p><a href="/">Back to Mimi</a></p>
+      <p><label>Your name <input id="reviewer" type="text" autocomplete="name" /></label></p>
+      <p><label><input id="fluent" type="checkbox" /> I am a fluent ASL signer</label></p>
+      <h2>Signs</h2>
+      <ul id="signs" class="items"></ul>
+      <h2>Letters</h2>
+      <ul id="letters" class="items letters"></ul>
+      <h2>Sentences</h2>
+      <ul id="sentences" class="items"></ul>
+      <form id="add">
+        <label>Add a sentence in ASL gloss <input id="notation" type="text" autocomplete="off" spellcheck="false" placeholder="topic(COFFEE) yes-no-question(YOU WANT)" /></label>
+        <button type="submit" id="add-button" disabled>Add and play</button>
+      </form>
+    </aside>
+    <main id="stage">
+      <canvas id="app"></canvas>
+      <output id="current" aria-label="Sign or letter on show"></output>
+      <div id="playback">
+        <button id="replay" type="button">Play again</button>
+        <button id="pause" type="button">Pause</button>
+        <label>Speed
+          <select id="speed">
+            <option value="1">Normal</option>
+            <option value="0.5">Half</option>
+            <option value="0.25">Quarter</option>
+            <option value="0.1">Tenth</option>
+          </select>
+        </label>
+        <label><input id="loop" type="checkbox" checked /> Loop</label>
+        <span>Drag to turn the view, scroll to zoom.</span>
+      </div>
+    </main>
+    <aside>
+      <p id="name"></p>
+      <fieldset id="verdict" disabled>
+        <label>Notes (needed for Fail) <textarea id="notes" rows="5"></textarea></label>
+        <div id="results">
+          <button id="pass" type="button" aria-pressed="false">Pass</button>
+          <button id="fail" type="button" aria-pressed="false">Fail</button>
+        </div>
+        <button id="next" type="button">Next without a result</button>
+      </fieldset>
+      <p id="message" role="status"></p>
+      <p id="about"></p>
+      <h2>Finish</h2>
+      <p id="progress"></p>
+      <button id="export" type="button">Export reviews</button>
+    </aside>
+    <script type="module" src="/src/review/main.ts"></script>
+  </body>
+</html>
