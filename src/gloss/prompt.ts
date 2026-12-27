@@ -24,7 +24,8 @@ Each entry in "signs" is one of:
 
 Rules:
 - Use a dictionary sign wherever its meaning fits. Never use one whose meaning differs from the English just because it is available.
-- Fingerspell names, and content words that have no dictionary sign.
+- Fingerspell names, and any other word that has no dictionary sign, including short answers and polite words such as "no" and "thank you". Spell a set phrase one word at a time: {"fs": "THANK"}, {"fs": "YOU"}.
+- Never make up a missing sign by combining or negating dictionary signs. NOT negates a statement, as in NOT WANT. It is not the answer "no". PLEASE is only for "please", never for "thank you".
 - Never leave out part of the meaning because a sign is missing.
 - Never fingerspell pronouns. Where the dictionary has none that fits, write the pointing sign: IX-1 for I or me, IX-3 for he, she, it or they. The app reports these as missing.
 - Write a number as a gloss in digits, such as {"gloss": "5", "en": "five"}. Never fingerspell it. The app reports these as missing.
