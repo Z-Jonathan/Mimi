@@ -1,5 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { fakeClient, message } from '../llm/fakeClaude';
 import { textToGloss } from './textToGloss';
 
 const DICTIONARY = ['COFFEE', 'WANT', 'YOU'];
@@ -7,21 +7,6 @@ const GLOSS = {
   signs: [{ gloss: 'YOU', en: 'you' }, { gloss: 'WANT', en: 'want' }],
   face: [{ type: 'yes-no-question', from: 0, to: 1 }],
 };
-
-/** The real SDK with a fake network. */
-function fakeClient(body: unknown, status = 200) {
-  const fetch = vi.fn(async (_url: unknown, _init?: RequestInit) =>
-    new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }),
-  );
-  return { fetch, client: new Anthropic({ apiKey: 'test', baseURL: 'http://test.invalid', maxRetries: 0, fetch }) };
-}
-
-const message = (text: string, stop_reason = 'end_turn') => ({
-  type: 'message',
-  role: 'assistant',
-  stop_reason,
-  content: [{ type: 'thinking', thinking: '', signature: 'x' }, ...(text ? [{ type: 'text', text }] : [])],
-});
 
 describe('textToGloss', () => {
   it('sends the text, the dictionary and the schema, and returns the gloss', async () => {
