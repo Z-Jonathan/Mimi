@@ -16,15 +16,16 @@ import {
 import { loadClip, loadLetterClips, loadSentenceClips, loadSignList } from './motion/loadClip';
 import { sequence } from './motion/sequencer';
 import { segmentAt, type Timeline } from './motion/timeline';
+import { writeReply } from './reply/writeReply';
 
 const TEST_CLIP_URL = '/clips/TEST-MOTION.json';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#app')!;
 const playButton = document.querySelector<HTMLButtonElement>('#play')!;
 const loopBox = document.querySelector<HTMLInputElement>('#loop')!;
-const englishForm = document.querySelector<HTMLFormElement>('#english')!;
-const englishInput = document.querySelector<HTMLInputElement>('#english-text')!;
-const englishButton = document.querySelector<HTMLButtonElement>('#english-button')!;
+const messageForm = document.querySelector<HTMLFormElement>('#message')!;
+const messageInput = document.querySelector<HTMLInputElement>('#message-text')!;
+const messageButton = document.querySelector<HTMLButtonElement>('#message-button')!;
 const sentenceForm = document.querySelector<HTMLFormElement>('#sentence')!;
 const notationInput = document.querySelector<HTMLInputElement>('#notation')!;
 const sentenceButton = document.querySelector<HTMLButtonElement>('#sentence-button')!;
@@ -38,11 +39,17 @@ const speedValue = document.querySelector<HTMLSpanElement>('#speed-value')!;
 const doublesSelect = document.querySelector<HTMLSelectElement>('#doubles')!;
 const spellButton = document.querySelector<HTMLButtonElement>('#spell-button')!;
 const currentEl = document.querySelector<HTMLOutputElement>('#current')!;
+const replyEl = document.querySelector<HTMLDivElement>('#reply')!;
 const statusEl = document.querySelector<HTMLDivElement>('#status')!;
 
 function showStatus(message: string, kind: 'info' | 'error' = 'info'): void {
   statusEl.textContent = message;
   statusEl.classList.toggle('error', kind === 'error');
+}
+
+/** Mimi's reply in English. It stays up if signing it fails, and is cleared when anything else plays. */
+function showReply(reply: string): void {
+  replyEl.textContent = reply;
 }
 
 /** The timeline being played. Null when the stage has a single clip or nothing. */
@@ -53,6 +60,7 @@ const stage = new Stage(canvas, () => {
 });
 
 function playClip(clip: Clip): string[] {
+  showReply('');
   timeline = null;
   const motion = { fps: clip.fps, frames: clip.frames, clipFace: clip.face ?? [], faceTags: [] };
   stage.play(motion, { loop: loopBox.checked });
@@ -91,6 +99,7 @@ function playTimeline(next: Timeline, notes: readonly string[] = []): void {
 }
 
 async function spell(): Promise<void> {
+  showReply('');
   const word = wordInput.value;
   playTimeline(fingerspell(word, await loadLetterClips(word), spellingOptions()));
 }
@@ -100,30 +109,39 @@ async function signSentences(sentences: readonly Gloss[], notes?: readonly strin
 }
 
 async function signSentence(): Promise<void> {
+  showReply('');
   await signSentences(parseNotation(notationInput.value));
 }
 
-async function signEnglish(): Promise<void> {
-  showStatus('Translating to ASL gloss…');
-  const sentences = await textToGloss(englishInput.value, await loadSignList());
+/** The whole pipeline: message → reply → gloss → motion → avatar. */
+async function replyInSign(): Promise<void> {
+  stage.stop();
+  showReply('');
+  showStatus('Writing a reply…');
+  const reply = await writeReply(messageInput.value);
+  showReply(reply);
+  showStatus('Translating the reply to ASL gloss…');
+  const sentences = await textToGloss(reply, await loadSignList())
+    // Again, in case another control was used while Claude was translating.
+    .finally(() => showReply(reply));
   await signSentences(sentences, [
     `Gloss, translated by Claude and not checked by a signer:\n${describeGloss(sentences)}`,
   ]);
 }
 
-function enableEnglish(): void {
-  englishForm.addEventListener('submit', (event) => {
+function enableMessages(): void {
+  messageForm.addEventListener('submit', (event) => {
     event.preventDefault();
-    // One translation at a time: each one costs money.
-    englishButton.disabled = true;
-    signEnglish()
+    // One message at a time: each one costs money.
+    messageButton.disabled = true;
+    replyInSign()
       .catch((err: unknown) => {
         stage.stop();
         showStatus(err instanceof Error ? err.message : String(err), 'error');
       })
-      .finally(() => (englishButton.disabled = false));
+      .finally(() => (messageButton.disabled = false));
   });
-  englishButton.disabled = false;
+  messageButton.disabled = false;
 }
 
 function enableSentences(): void {
@@ -200,7 +218,7 @@ async function start(): Promise<void> {
   enableSigns(await loadSignList());
   enableSpelling();
   enableSentences();
-  enableEnglish();
+  enableMessages();
 
   showStatus(
     [

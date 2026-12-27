@@ -7,14 +7,18 @@
     <style>
       html, body { margin: 0; height: 100%; background: #20232a; overflow: hidden; }
       #app { width: 100%; height: 100%; display: block; }
-      #status {
-        position: fixed; left: 12px; bottom: 12px; max-width: 60ch;
+      #messages {
+        position: fixed; left: 12px; bottom: 12px; max-width: min(60ch, calc(100vw - 24px));
+        display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+      }
+      #reply, #status {
         font: 14px/1.4 system-ui, sans-serif; color: #e8e8e8;
         background: rgba(0, 0, 0, 0.55); padding: 8px 12px; border-radius: 6px;
         white-space: pre-wrap;
       }
+      #reply { font-size: 18px; }
       #status.error { background: rgba(140, 20, 20, 0.85); }
-      #status:empty { display: none; }
+      #reply:empty, #status:empty { display: none; }
       #controls {
         position: fixed; left: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
         font: 14px/1.4 system-ui, sans-serif; color: #e8e8e8;
@@ -23,8 +27,8 @@
       #controls :is(button, input, select) { font: inherit; }
       #controls a { color: #9cc4ff; }
       #play { min-width: 5em; }
-      #english, #sentence, #spell, #sign { display: contents; }
-      #english-text, #notation { width: 28em; }
+      #message, #sentence, #spell, #sign { display: contents; }
+      #message-text, #notation { width: 28em; }
       #notation-help { flex-basis: 100%; opacity: 0.8; }
       #word { width: 10em; }
       #speed-value { display: inline-block; min-width: 2em; }
@@ -36,9 +40,9 @@
     <div id="controls">
       <button id="play" type="button" disabled>Play test clip</button>
       <label><input id="loop" type="checkbox" /> Loop</label>
-      <form id="english">
-        <label>English <input id="english-text" type="text" autocomplete="off" value="Do you want coffee?" /></label>
-        <button id="english-button" type="submit" disabled>Translate and sign</button>
+      <form id="message">
+        <label>Message <input id="message-text" type="text" autocomplete="off" value="Do you want coffee?" /></label>
+        <button id="message-button" type="submit" disabled>Send</button>
       </form>
       <form id="sentence">
         <label>ASL gloss <input id="notation" type="text" autocomplete="off" spellcheck="false" value="HELLO MY NAME fs:JOHN" aria-describedby="notation-help" /></label>
@@ -58,7 +62,10 @@
       <a href="/review.html">Review signs</a>
       <output id="current" aria-label="Sign or letter on show"></output>
     </div>
-    <div id="status" role="status"></div>
+    <div id="messages">
+      <div id="reply" role="status" aria-label="Mimi's reply"></div>
+      <div id="status" role="status"></div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

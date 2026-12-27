@@ -1,19 +1,35 @@
-# PLAN.md: Signing the reply back (part 3)
+# PLAN.md: Replying in ASL (parts 2 and 3)
 
 ## Goal
 
-Given a reply in English text, a VRM avatar in the browser signs it in ASL, with hands, body and facial grammar.
+The user types a message in English. An LLM writes a reply, and a VRM avatar in the browser signs that reply in ASL, with hands, body and facial grammar.
+
+The avatar signs the **reply**, never the user's own message. For example:
+
+1. The user types "Do you want coffee?"
+2. The LLM replies "Yes, please. I want coffee."
+3. The reply is translated to ASL gloss, and the avatar signs it.
+
+## Status
+
+- **Part 3 (sign the reply):** built, milestones 1–8. No clip has been reviewed by a fluent signer yet, so every sign is still `reviewed: false`.
+- **Part 2 (write the reply):** built, milestones 9–10. Typed text stands in for part 1. See Open questions for what is still undecided.
+- **Part 1 (read the user's signing):** later. Its output will take the place of the typed message.
 
 ## Pipeline
 
 ```
-English reply ──▶ 1. Text → gloss ──▶ 2. Gloss → motion ──▶ 3. Motion → avatar
-                  (LLM, src/gloss/)    (dictionary +        (three.js + three-vrm,
-                                        sequencer,           src/avatar/)
-                                        src/motion/)
+Part 2                      Part 3
+User's message (English)    English reply
+        │                         │
+        ▼                         ▼
+Message → reply ──────────▶ 1. Text → gloss ──▶ 2. Gloss → motion ──▶ 3. Motion → avatar
+(LLM, src/reply/)           (LLM, src/gloss/)   (dictionary +         (three.js + three-vrm,
+                                                 sequencer,            src/avatar/)
+                                                 src/motion/)
 ```
 
-Stages talk to each other only through the three formats below.
+Part 2 hands part 3 a plain English string. The stages of part 3 talk to each other only through the formats below.
 
 ## Formats
 
@@ -160,6 +176,20 @@ This file connects the avatar-independent formats to one specific model. Swappin
 - Head movement is layered onto the clip's neck and head rotations. "Forward" and "back" are approximated with neck and head pitch.
 - Deferred to v2: relative clauses, rhetorical questions, mouth morphemes (MM, CHA, etc.).
 
+## Message → reply (LLM)
+
+- **Entry point:** `writeReply(message): Promise<string>` in `src/reply/writeReply.ts`. It takes and returns plain English text and knows nothing about gloss or motion.
+- **Separate from text → gloss:** two LLM calls, one after the other. The reply prompt answers the user. The gloss prompt only translates, and never answers. Either can then be tested and changed on its own.
+- **Provider, proxy and key:** the same as text → gloss (below). The proxy needs no change.
+- **Prompt:** in `src/reply/prompt.ts`. It asks for replies that:
+  - answer as Mimi, in one or two short, plain sentences, with no lists, emoji or formatting;
+  - avoid what part 3 still refuses: numbers, "he/she/it/they", and names with accents or punctuation. Rephrase where possible, but never make the reply untrue to avoid a word;
+  - don't make up facts the model can't know. It has no live data such as the weather, the time or the news, so it says it doesn't know (see Open questions).
+- **Shown on the page:** the English reply appears as text as soon as it arrives, before it is translated. If translating or signing then fails, the reply stays visible next to the error.
+- **Errors:** an empty message, a refusal, a cut-off reply or an API failure is shown as an error. Nothing is signed in its place.
+- **Cost and delay:** each message makes two API calls, one after the other. The avatar starts signing about 3–4 seconds after the message is sent.
+- **Tests** mock the network call. No test hits the real API.
+
 ## Text → gloss (LLM)
 
 - **Provider:** Claude API, mid-size model `claude-sonnet-5-5`.
@@ -230,8 +260,17 @@ This file connects the avatar-independent formats to one specific model. Swappin
    - Reviews are kept in the signer's browser, separately for each name, until they are exported.
    - To apply a review: `uv run apply_reviews.py REVIEW.json` in `tools/`.
    - Recruit reviewers early. Fingerspelling gets reviewed right after milestone 3, not at the end.
+9. **Message → reply.**
+   - `writeReply()` and its prompt, as specified above, with tests.
+   - The API client, model and error messages are shared with `textToGloss()`, in `src/llm/claude.ts`.
+10. **Connect it in the app.**
+    - The English box becomes the message box: message → reply → gloss → motion → avatar.
+    - It no longer translates the typed text directly. The ASL gloss box stays, for testing part 3 on its own.
+    - Show the reply, then its gloss, along with the existing "not reviewed by a signer" notes.
 
 **First demo (end of milestone 5):** type `HELLO MY NAME fs:JOHN` and the avatar signs it.
+
+**Part 2 demo (end of milestone 10):** type "Do you want coffee?" and the avatar signs the LLM's answer.
 
 ## Data sources
 
@@ -253,7 +292,8 @@ This file connects the avatar-independent formats to one specific model. Swappin
 - Motion taken from video can have noisy hands.
 - Rotation-only retargeting ignores body proportions, so contacts (hand to chin, hand to chest) may miss. A later fix could be IK.
 - Without ARKit blendshapes, a sign's own facial expressions only show where the face file can approximate them.
-- Text → gloss only works under the Vite dev server.
+- Message → reply and text → gloss only work under the Vite dev server.
+- The dictionary has only 24 signs, so most replies will be largely fingerspelled.
 
 ## Decisions
 
@@ -265,6 +305,9 @@ This file connects the avatar-independent formats to one specific model. Swappin
 
 ## Open questions
 
+- **Live data:** the LLM can't answer "How is the weather today?" truthfully without a source. Keep "I don't know" for now, or give it web search or a weather lookup?
+- **Conversation memory:** should each message stand alone, or should the LLM see earlier messages, so that follow-ups like "Why?" work? Proposed: each message stands alone in milestone 9, with memory added after.
+- **Small dictionary:** should the reply prompt see the sign list and prefer words that have signs? It would mean less fingerspelling but could make replies stilted. Proposed: start without it, then look at real replies.
 - **Face tags:** a fluent signer must confirm each tag's brows and head behavior. How do tags combine when they overlap (e.g. `negation` inside a `yes-no-question`)? Proposed: head movements (shake, nod) add on top of head posture, and two posture tags can't overlap in v1. Built this way provisionally; `conditional` counts as a posture tag, because it also sets the brows.
 - **Raised brows are hard to see on AvatarSample_A.** Its bangs cover most of the brows and its brow raise is small, so `yes-no-question`, `topic` and `conditional` barely show. Drawing the brows over the hair was tried and looked wrong. Use a model with a clear forehead?
 - **Numbers:** ASL numbers aren't fingerspelled. How do we handle numbers in replies before we have number signs?
@@ -279,7 +322,6 @@ This file connects the avatar-independent formats to one specific model. Swappin
 ## Later
 
 - Generative sign motion (SignAvatar, SOKE)
-- A real backend for the LLM call
+- A real backend for the LLM calls
 - An avatar with ARKit blendshapes for full facial grammar
-- Part 1: recognize the user's signing from the webcam
-- Part 2: understand the signing and write a reply
+- Part 1: recognize the user's signing from the webcam and pass it to part 2 in place of the typed message
