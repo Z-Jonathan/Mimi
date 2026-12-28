@@ -43,6 +43,8 @@
       /* Only the preview is mirrored. The hand tracker reads the video as the camera sees it. */
       #camera-video, #camera-overlay { display: block; width: 100%; transform: scaleX(-1); }
       #camera-overlay { position: absolute; inset: 0; height: 100%; }
+      #camera-letter { padding: 8px 12px 0; }
+      #camera-letter-value { min-height: 1.2em; font-size: 24px; line-height: 1.2; font-weight: 600; }
       #camera-status { padding: 8px 12px; }
       #camera-status.error { background: rgba(140, 20, 20, 0.85); }
       #current { min-width: 1.2em; font-size: 24px; line-height: 1; font-weight: 600; text-align: center; }
@@ -80,6 +82,10 @@
       <div id="camera-view">
         <video id="camera-video" playsinline muted></video>
         <canvas id="camera-overlay"></canvas>
+      </div>
+      <div id="camera-letter" hidden>
+        <div id="camera-letter-value" aria-label="Letter you are signing"></div>
+        J and Z move, so they can't be read yet. Type them instead.
       </div>
       <div id="camera-status" role="status"></div>
     </section>

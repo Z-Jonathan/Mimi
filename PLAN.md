@@ -16,7 +16,7 @@ The avatar signs the **reply**, never the user's own message. For example:
 
 - **Part 3 (sign the reply):** built, milestones 1–8. No clip has been reviewed by a fluent signer yet, so every sign is still `reviewed: false`.
 - **Part 2 (write the reply):** built, milestones 9–10. See Open questions for what is still undecided.
-- **Part 1 (read the user's signing):** current focus, milestones 11–16. The camera and hand tracking are built (milestone 11), but not yet tried by a person at a real webcam. Letters aren't read yet, so typed text stands in.
+- **Part 1 (read the user's signing):** current focus, milestones 11–16. The camera and hand tracking are built and checked on a real webcam (milestone 11). The page shows the letter being signed (milestone 12), but this hasn't been tested with people yet, and R and U can't be read (see Findings). Letters don't reach the message box yet, so typed text stands in.
 
 ## Pipeline
 
@@ -75,7 +75,8 @@ One classifier result per frame. The spelling step reads these and writes the me
 { "time": 1234.5, "letter": "A", "confidence": 0.97 }
 ```
 
-- `letter` is `null` when there is no hand, or when the classifier isn't sure enough. It never guesses.
+- `letter` is `null` when there is no hand, when there are two (we can't know which one is spelling), when the classifier isn't sure enough, or when its answer is J or Z. It never guesses.
+- `confidence` is the classifier's score for its best answer, even if that wasn't accepted. It is 0 if there wasn't exactly one hand.
 
 The format for recognized signs is decided in milestone 15.
 
@@ -245,6 +246,17 @@ Measured on their data, most of which the model was trained on, so real use will
 - **J and Z need motion.** The model gives them from a single still frame, which can't be right. Its J and Z answers are not accepted; see milestone 14.
 - **Upside-down hands:** about a third of the rows have the hand upside down, because the authors also added vertically flipped copies. Dropping them is the first thing to try if we retrain.
 - **Bad row:** row 35,522 is two rows run together. Skip it, and log that it was skipped.
+- **R and U can't be read at a 0.9 limit.** Measured on the quarter of the images their notebook held out (hand upright), our port accepts the right letter this often:
+
+  | Accepted | Letters |
+  |---|---|
+  | 75% or more | B, H, I, W, X, Y |
+  | 40–74% | A, C, E, F, G, L, O, P |
+  | 10–39% | D, K, M, N, Q, S, T, V |
+  | Never | R, U |
+
+  Over the 24 letters, 48% of images are accepted and right, 0.5% are accepted and wrong, and the rest are unclear. A lower limit doesn't fix U: even at 0.5 it is accepted 2% of the time. At 0.7, 68% are right and 2.1% wrong.
+- **These scores are flattering.** The images are in runs that look nearly the same, and a random split puts neighbours on both sides. We trained a network of the same size on the upright rows as a trial (not in the repo). It scored 95% on a random split, but only 62–79% when a whole block of each letter was held out. So retraining on this data may help U, but it won't show how well new people are read. That needs new recordings.
 - **Unknown image source:** the MIT license covers the repo, but it doesn't say which images the landmarks came from (see Open questions).
 
 ### From letters to a message
@@ -370,13 +382,14 @@ The Kaggle set looks like the best start if its license allows it: it is much sm
 11. **Camera and hand landmarks.**
     - Add the repo, MediaPipe and its hand model to `data/LICENSES.md` first.
     - Camera button, mirrored preview with the landmarks drawn on it, and clear errors.
-    - Output the hand landmarks format above. `side` was right for all seven hands in four of Google's test photos, played through a stand-in camera. Still to do: check both hands on a real webcam.
+    - Output the hand landmarks format above. `side` was right for all seven hands in four of Google's test photos, played through a stand-in camera, and for both hands on a real webcam.
     - Tracking runs on the main thread. The avatar kept its 30 fps with two hands in view on the development Mac. If slower machines stutter, move it to a web worker.
 12. **Static letters (24, without J and Z).**
     - `tools/` script that exports the repo's weights to JSON, with the repo's copyright notice kept.
     - TypeScript port of the landmark preparation and the classifier. Tests check it against the original model's outputs on sample rows.
-    - Show the live letter and its confidence.
-    - Test live, with at least two people and with both hands. Record the accuracy per letter here. If letters are too weak to use, retrain on the repo's landmarks or on newly recorded ones.
+    - Show the live letter and its confidence. The limit is 0.9 for now (`MIN_CONFIDENCE` in `src/recognize/letterClassifier.ts`).
+    - Built up to here. Our port agrees with their app's model on the best letter for 99.3% of their rows; theirs is rounded to 8 bits, ours isn't.
+    - Still to do: test live, with at least two people and with both hands. Record the accuracy per letter here. If letters are too weak to use, retrain on the repo's landmarks or on newly recorded ones.
 13. **Letters → message.**
     - Hold, release, double letters, spaces, and delete, as specified above.
     - Put the text in the message box, to be corrected and sent by the user.

@@ -1,6 +1,7 @@
 import { drawHands } from './drawHands';
 import { HandCamera, type CameraState } from './handCamera';
 import type { HandFrame } from './handFrame';
+import { readLetter, type LetterReading } from './letterClassifier';
 
 const BUTTON_TEXT: Record<CameraState, string> = {
   off: 'Turn camera on',
@@ -14,13 +15,22 @@ export function describeHands({ hands }: HandFrame): string {
   return `Camera on. In view: ${hands.map((h) => `${h.side} hand`).join(', ')}.`;
 }
 
-/** The camera button, the mirrored preview with the hands drawn on it, and any camera error. */
+/** The letter being signed, as text. An unclear one is never named. */
+export function describeLetter({ hands }: HandFrame, { letter, confidence }: LetterReading): string {
+  if (hands.length === 0) return '';
+  if (hands.length > 1) return 'Spell with one hand in view';
+  return letter ? `${letter} ${Math.floor(confidence * 100)}%` : 'Unclear';
+}
+
+/** The camera button, the mirrored preview with the hands drawn on it, the letter read, and any camera error. */
 export function enableCameraPanel(): void {
   const button = document.querySelector<HTMLButtonElement>('#camera-button')!;
   const panel = document.querySelector<HTMLElement>('#camera')!;
   const view = document.querySelector<HTMLElement>('#camera-view')!;
   const video = document.querySelector<HTMLVideoElement>('#camera-video')!;
   const overlay = document.querySelector<HTMLCanvasElement>('#camera-overlay')!;
+  const letterView = document.querySelector<HTMLElement>('#camera-letter')!;
+  const letterEl = document.querySelector<HTMLElement>('#camera-letter-value')!;
   const statusEl = document.querySelector<HTMLElement>('#camera-status')!;
 
   const camera = new HandCamera(video, {
@@ -28,6 +38,8 @@ export function enableCameraPanel(): void {
       button.textContent = BUTTON_TEXT[state];
       panel.hidden = state === 'off';
       view.hidden = false;
+      letterView.hidden = state !== 'on';
+      letterEl.textContent = '';
       statusEl.classList.remove('error');
       statusEl.textContent = state === 'starting' ? 'Starting the camera…' : '';
       overlay.getContext('2d')!.clearRect(0, 0, overlay.width, overlay.height);
@@ -36,6 +48,8 @@ export function enableCameraPanel(): void {
       drawHands(overlay, frame);
       const text = describeHands(frame);
       if (statusEl.textContent !== text) statusEl.textContent = text;
+      const letter = describeLetter(frame, readLetter(frame));
+      if (letterEl.textContent !== letter) letterEl.textContent = letter;
     },
     onError(err) {
       console.error(err);

@@ -54,7 +54,8 @@ For each one: name, source, license, whether it may be redistributed, and where 
 - **Source:** https://github.com/AkramOM606/American-Sign-Language-Detection
 - **License:** MIT, for the repo (checked 2026-12-27). It doesn't name the images its landmark data was made from, so their license is unknown (see Open questions in `PLAN.md`).
 - **Redistribution allowed:** yes, with the copyright and license notice.
-- **Files:** none yet. Its classifier is used from milestone 12.
+- **Changes we make:** weights converted to JSON, with the input normalization folded into the first layer. The landmark preparation is ported to TypeScript.
+- **Files:** `src/recognize/letterModel.json` (weights) and `src/recognize/letterSamples.json` (sample rows for tests), both written by `tools/export_letter_model.py` with the license text inside, and the ported code in `src/recognize/letterClassifier.ts`. The clone is in `data/raw/asl-detection/` (not committed).
 
 ## Body models
 
