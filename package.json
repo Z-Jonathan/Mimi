@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.25.0",
+    "@mediapipe/tasks-vision": "1.5.0",
     "@pixiv/three-vrm": "3.6.1",
     "three": "0.187.0"
   },

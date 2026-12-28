@@ -16,6 +16,7 @@ import {
 import { loadClip, loadLetterClips, loadSentenceClips, loadSignList } from './motion/loadClip';
 import { sequence } from './motion/sequencer';
 import { segmentAt, type Timeline } from './motion/timeline';
+import { enableCameraPanel } from './recognize/cameraPanel';
 import { writeReply } from './reply/writeReply';
 
 const TEST_CLIP_URL = '/clips/TEST-MOTION.json';
@@ -209,6 +210,7 @@ function enableControls(clip: Clip): void {
 }
 
 async function start(): Promise<void> {
+  enableCameraPanel();
   const name = new URLSearchParams(location.search).get('avatar') ?? DEFAULT_AVATAR;
   showStatus(`Loading ${name}…`);
   const { vrmVersion, warnings } = await stage.load(name);

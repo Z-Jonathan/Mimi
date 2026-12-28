@@ -37,6 +37,25 @@ For each one: name, source, license, whether it may be redistributed, and where 
 - **ASL3DWord:** no license found on its project page, and its download link is empty (checked 2026-12-23). Don't use it until the authors confirm the terms.
 - **SignAvatars:** access is by request form, for non-commercial research; its paper names CC BY-NC-SA. Needs the project owner to apply.
 
+## Code and model weights for reading signing (part 1)
+
+### MediaPipe Tasks Vision and its hand model
+
+- **Authors:** Google (The MediaPipe Authors)
+- **Source:** npm package `@mediapipe/tasks-vision` 1.5.0, and the "HandLandmarker (full)" model, float16, version 1, from https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task (SHA-256 `fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1`).
+- **License:** Apache 2.0, for the package (its `LICENSE` file) and for the model (MediaPipe Hands model card) (checked 2026-12-27).
+- **Redistribution allowed:** yes, with the license and notices.
+- **Privacy:** the package's README says that images are processed on the device, but that it sends usage metrics to Google, and that the app must get its users' consent where the law requires it. Our page blocks those requests with a Content-Security-Policy.
+- **Files:** `public/models/hand_landmarker.task`, unchanged.
+
+### American-Sign-Language-Detection
+
+- **Authors:** Akram ADRANE, Othmane DAOUDI and Yassir HAKKOU, copyright 2024
+- **Source:** https://github.com/AkramOM606/American-Sign-Language-Detection
+- **License:** MIT, for the repo (checked 2026-12-27). It doesn't name the images its landmark data was made from, so their license is unknown (see Open questions in `PLAN.md`).
+- **Redistribution allowed:** yes, with the copyright and license notice.
+- **Files:** none yet. Its classifier is used from milestone 12.
+
 ## Body models
 
 _None used yet._ SMPL-X/MANO model files need registration and have their own non-commercial license.

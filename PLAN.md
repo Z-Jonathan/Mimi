@@ -1,24 +1,32 @@
-# PLAN.md: Replying in ASL (parts 2 and 3)
+# PLAN.md: Talking with Mimi in ASL
 
 ## Goal
 
-The user types a message in English. An LLM writes a reply, and a VRM avatar in the browser signs that reply in ASL, with hands, body and facial grammar.
+The user signs to the webcam in ASL, and the app turns the signing into English text. An LLM writes a reply, and a VRM avatar in the browser signs that reply in ASL, with hands, body and facial grammar.
+
+Reading the signing (part 1) is built in two steps: fingerspelling first, then whole signs. The message can always be typed instead.
 
 The avatar signs the **reply**, never the user's own message. For example:
 
-1. The user types "Do you want coffee?"
+1. The user signs (or types) "Do you want coffee?"
 2. The LLM replies "Yes, please. I want coffee."
 3. The reply is translated to ASL gloss, and the avatar signs it.
 
 ## Status
 
 - **Part 3 (sign the reply):** built, milestones 1–8. No clip has been reviewed by a fluent signer yet, so every sign is still `reviewed: false`.
-- **Part 2 (write the reply):** built, milestones 9–10. Typed text stands in for part 1. See Open questions for what is still undecided.
-- **Part 1 (read the user's signing):** later. Its output will take the place of the typed message.
+- **Part 2 (write the reply):** built, milestones 9–10. See Open questions for what is still undecided.
+- **Part 1 (read the user's signing):** current focus, milestones 11–16. The camera and hand tracking are built (milestone 11), but not yet tried by a person at a real webcam. Letters aren't read yet, so typed text stands in.
 
 ## Pipeline
 
 ```
+Part 1 (src/recognize/)
+Webcam ──▶ Hand landmarks ──▶ Letters (later: signs) ──▶ User's message (English), which the user can edit
+           (MediaPipe)        (classifier)                         │
+                                                                   ▼
+                                                                 Part 2
+
 Part 2                      Part 3
 User's message (English)    English reply
         │                         │
@@ -29,7 +37,7 @@ Message → reply ──────────▶ 1. Text → gloss ──▶ 
                                                  src/motion/)
 ```
 
-Part 2 hands part 3 a plain English string. The stages of part 3 talk to each other only through the formats below.
+Part 1 hands part 2 a plain English string, and part 2 hands part 3 another. The stages of part 3 talk to each other only through the formats below.
 
 ## Formats
 
@@ -40,6 +48,36 @@ Part 2 hands part 3 a plain English string. The stages of part 3 talk to each ot
 - **Frame rate** is always 30 fps. The `fps` field must be `30`; the loader rejects anything else. The tools resample other rates before export.
 - **Missing bones** in a frame hold the rest pose (see Rest pose below).
 - **Root:** no hips translation in v1. Spine, chest, neck and head rotations are allowed.
+
+### Part 1: Hand landmarks
+
+What the camera step produces for each video frame, and the only thing the letter classifier reads.
+
+```json
+{
+  "time": 1234.5,
+  "width": 1280,
+  "height": 720,
+  "hands": [{ "side": "right", "score": 0.98, "points": [[0.51, 0.82, 0.0]] }]
+}
+```
+
+- `time` is in milliseconds. Frames arrive at the camera's rate, not at 30 fps; the 30 fps rule is for motion.
+- `points` has exactly 21 entries, in MediaPipe's order (0 is the wrist). `x` and `y` are fractions of the image size, from the **unmirrored** camera image. `z` is relative depth.
+- `side` is the signer's own hand, not the side of the screen.
+- `hands` is empty when no hand is seen.
+
+### Part 1: Letters
+
+One classifier result per frame. The spelling step reads these and writes the message.
+
+```json
+{ "time": 1234.5, "letter": "A", "confidence": 0.97 }
+```
+
+- `letter` is `null` when there is no hand, or when the classifier isn't sure enough. It never guesses.
+
+The format for recognized signs is decided in milestone 15.
 
 ### 1 → 2: Gloss
 
@@ -176,6 +214,67 @@ This file connects the avatar-independent formats to one specific model. Swappin
 - Head movement is layered onto the clip's neck and head rotations. "Forward" and "back" are approximated with neck and head pitch.
 - Deferred to v2: relative clauses, rhetorical questions, mouth morphemes (MM, CHA, etc.).
 
+## Signing → message: fingerspelling
+
+- **Entry point:** `src/recognize/`. It outputs plain English text and knows nothing about replies, gloss or motion.
+- **Runs in the browser.** Camera video never leaves the user's machine and is never saved. The hand model and its WebAssembly files are served by the app, not by a CDN.
+- **No metrics are sent to Google.** MediaPipe's web package sends usage metrics (not images) and has no setting to turn that off. A Content-Security-Policy in `index.html` lets the page connect only to the app itself, which blocks them. Any new outside service the page calls must be added there on purpose.
+- **The camera is opt-in:** a button turns it on and off, and the page shows when it is on. If the camera is refused or missing, the app says so and typing still works.
+
+### What we take from American-Sign-Language-Detection
+
+Source: [AkramOM606/American-Sign-Language-Detection](https://github.com/AkramOM606/American-Sign-Language-Detection), MIT license, checked 2026-12-27. It is a Python desktop app (OpenCV, MediaPipe, TensorFlow), so it can't run in the browser as it is.
+
+| Their part | What we do |
+|---|---|
+| Trained classifier: 42 inputs, layers of 128, 64 and 32, 26 letters, about 17K parameters | Use their trained weights. A script in `tools/` exports them to JSON. The network is small enough to run in plain TypeScript, without TensorFlow.js |
+| Preparing the landmarks (`pre_process_landmark`) | Port to TypeScript exactly |
+| Hand tracking (MediaPipe in Python) | Replace with MediaPipe's web version, which gives the same 21 points |
+| Landmark data (`keypoint.csv`, 36,402 rows) | Test our port against it, and retrain on it if needed |
+| `app.py` (OpenCV window) | Not used |
+
+### Findings that shape the port
+
+Measured on their data, most of which the model was trained on, so real use will be worse:
+
+- **Accuracy:** 86% in their notebook, on a random split of the images. The data doesn't say who signed what, so there is no score for new people.
+- **Weak letters:** U is right only 59% of the time and is mostly read as R. L, D and Q are under 80% (hand upright).
+- **Confidence helps:** above 0.9 confidence it is right 99% of the time, but that covers only half of the images. So we wait for a sure answer over several frames.
+- **Mirroring matters:** accuracy on upright hands falls from 88% to 77% if the image is mirrored. The classifier gets unmirrored landmarks, and only the preview is mirrored. For a left hand, `x` is flipped first, so that it looks like a right hand.
+- **Image shape matters:** `x` and `y` must be scaled to pixels before preparing them, or the hand is stretched.
+- **J and Z need motion.** The model gives them from a single still frame, which can't be right. Its J and Z answers are not accepted; see milestone 14.
+- **Upside-down hands:** about a third of the rows have the hand upside down, because the authors also added vertically flipped copies. Dropping them is the first thing to try if we retrain.
+- **Bad row:** row 35,522 is two rows run together. Skip it, and log that it was skipped.
+- **Unknown image source:** the MIT license covers the repo, but it doesn't say which images the landmarks came from (see Open questions).
+
+### From letters to a message
+
+- A letter counts once it has been held steady, with enough confidence, for a short time. The hold time and confidence limit are set by testing with real signers.
+- Letting go of a letter, or moving on, allows the next one. How a double letter (as in HELLO) is told apart from one long hold is decided in milestone 13.
+- A pause with no hand in view ends the word.
+- The page shows the current letter with its confidence, and the text so far. An unclear hand is shown as unclear, never silently skipped.
+- The text goes into the message box, where the user can correct it. **It is never sent automatically**, because a wrong letter would change the question.
+
+## Signing → message: whole signs
+
+A direction, not yet a spec. Milestone 15 settles the details before any code is written.
+
+- Signs move, use both hands, and depend on where they are made and on the face. The letter classifier can't be extended to them. They need landmarks for hands, body and face over time, and a new model.
+- The recognizer outputs **ASL gloss**, not English words. A separate LLM call then turns the gloss into English. It only translates and never answers.
+- Facial grammar matters here too: without the eyebrows, `YOU WANT COFFEE` could be a statement or a question. If the app can't read it, it asks the user instead of guessing.
+- Fingerspelling keeps working for names and unknown signs.
+- The first version reads one sign at a time, with a pause between signs. Continuous signing is a much harder problem, and is left for later.
+
+Datasets found so far (checked 2026-12-27; none is approved yet):
+
+| Dataset | What's in it | License |
+|---|---|---|
+| PopSign ASL v1.0 | 250 signs, 47 signers, about 200K videos, 1.1 TB | CC BY 4.0. Its authors say it isn't suited to continuous signing or to sign → English translation |
+| Google Isolated Sign Language Recognition (Kaggle) | 250 signs, 21 Deaf signers, about 94K sequences. Already MediaPipe landmarks | Not confirmed. Read the Kaggle rules first |
+| ASL Citizen (Microsoft) | About 2,700 signs, 84K videos | Non-commercial research only, no redistribution |
+
+The Kaggle set looks like the best start if its license allows it: it is much smaller to handle and already in landmark form.
+
 ## Message → reply (LLM)
 
 - **Entry point:** `writeReply(message): Promise<string>` in `src/reply/writeReply.ts`. It takes and returns plain English text and knows nothing about gloss or motion.
@@ -268,11 +367,37 @@ This file connects the avatar-independent formats to one specific model. Swappin
     - It no longer translates the typed text directly. The ASL gloss box stays, for testing part 3 on its own.
     - Show the reply, then its gloss, along with the existing "not reviewed by a signer" notes.
 
+11. **Camera and hand landmarks.**
+    - Add the repo, MediaPipe and its hand model to `data/LICENSES.md` first.
+    - Camera button, mirrored preview with the landmarks drawn on it, and clear errors.
+    - Output the hand landmarks format above. `side` was right for all seven hands in four of Google's test photos, played through a stand-in camera. Still to do: check both hands on a real webcam.
+    - Tracking runs on the main thread. The avatar kept its 30 fps with two hands in view on the development Mac. If slower machines stutter, move it to a web worker.
+12. **Static letters (24, without J and Z).**
+    - `tools/` script that exports the repo's weights to JSON, with the repo's copyright notice kept.
+    - TypeScript port of the landmark preparation and the classifier. Tests check it against the original model's outputs on sample rows.
+    - Show the live letter and its confidence.
+    - Test live, with at least two people and with both hands. Record the accuracy per letter here. If letters are too weak to use, retrain on the repo's landmarks or on newly recorded ones.
+13. **Letters → message.**
+    - Hold, release, double letters, spaces, and delete, as specified above.
+    - Put the text in the message box, to be corrected and sent by the user.
+14. **J and Z.**
+    - Recognize them from the path of the fingertip over time (J starts from the I handshape). Until then, the page says that J and Z must be typed.
+15. **Whole signs: data and model.**
+    - Choose the dataset, sign list and model, and write the spec and formats here. Get the project owner's approval, then record the license **before** downloading.
+    - Start with a small set of signs, including the 24 the avatar knows where the data has them.
+    - Train offline in `tools/`, and test on signers who weren't in the training data.
+16. **Whole signs in the app.**
+    - Signs → gloss → English → message box, mixed with fingerspelling.
+
 **First demo (end of milestone 5):** type `HELLO MY NAME fs:JOHN` and the avatar signs it.
 
 **Part 2 demo (end of milestone 10):** type "Do you want coffee?" and the avatar signs the LLM's answer.
 
+**Part 1 demo (end of milestone 13):** fingerspell a word such as `COFFEE` to the webcam, send it, and the avatar signs the LLM's reply.
+
 ## Data sources
+
+For the avatar's motion (part 3). Part 1's sources are in the two "Signing → message" sections.
 
 | Dataset | What's in it | Format | Converter |
 |---|---|---|---|
@@ -286,6 +411,9 @@ This file connects the avatar-independent formats to one specific model. Swappin
 - SMPL-X describes the face with FLAME expression coefficients, not blendshapes. Clips converted from SMPL-X have no `face` data.
 
 ## Known limits
+
+- Until milestone 16 the user can only fingerspell, letter by letter. That isn't how people normally sign.
+- MediaPipe loses accuracy when fingers hide each other, so closed-hand letters (A, E, M, N, S, T) may be mixed up. Its authors also say it isn't meant for hands with gloves, jewelry or tattoos.
 
 - Looking up signs one by one can't handle the parts of ASL grammar that use space (directional verbs, classifiers).
 - Joins between clips may look robotic at first.
@@ -301,9 +429,13 @@ This file connects the avatar-independent formats to one specific model. Swappin
 - Web: three.js + `@pixiv/three-vrm`, VRM 1.0 conventions.
 - Avatar: VRoid sample model, swappable through its face file.
 - LLM: Claude API (`claude-sonnet-5-5`) behind a Vite dev proxy. Key in `.env`.
-- Approved dependencies: Vitest; `@anthropic-ai/sdk`; Python (uv) with numpy, scipy, smplx, torch.
+- Part 1 runs in the browser: fingerspelling first, using the classifier from AkramOM606/American-Sign-Language-Detection, then whole signs.
+- Approved dependencies: Vitest; `@mediapipe/tasks-vision` (hand landmarks); `@anthropic-ai/sdk`; Python (uv) with numpy, scipy, smplx, torch.
 
 ## Open questions
+
+- **Source of the fingerspelling images:** the repo doesn't name the image dataset behind its landmarks. Proposed: fine for a prototype, but ask the authors before any public release, or retrain on our own recordings.
+- **Who tests part 1?** Fluent signers should judge whether the letters are read correctly, and whether the hold time feels natural.
 
 - **Live data:** the LLM can't answer "How is the weather today?" truthfully without a source. Keep "I don't know" for now, or give it web search or a weather lookup?
 - **Conversation memory:** should each message stand alone, or should the LLM see earlier messages, so that follow-ups like "Why?" work? Proposed: each message stands alone in milestone 9, with memory added after.
@@ -324,4 +456,4 @@ This file connects the avatar-independent formats to one specific model. Swappin
 - Generative sign motion (SignAvatar, SOKE)
 - A real backend for the LLM calls
 - An avatar with ARKit blendshapes for full facial grammar
-- Part 1: recognize the user's signing from the webcam and pass it to part 2 in place of the typed message
+- Continuous signing: reading whole sentences without pauses between signs
