@@ -45,6 +45,8 @@
       #camera-overlay { position: absolute; inset: 0; height: 100%; }
       #camera-letter { padding: 8px 12px 0; }
       #camera-letter-value { min-height: 1.2em; font-size: 24px; line-height: 1.2; font-weight: 600; }
+      #camera-buttons { display: flex; gap: 8px; margin: 6px 0; }
+      #camera-buttons button { font: inherit; }
       #camera-status { padding: 8px 12px; }
       #camera-status.error { background: rgba(140, 20, 20, 0.85); }
       #current { min-width: 1.2em; font-size: 24px; line-height: 1; font-weight: 600; text-align: center; }
@@ -85,7 +87,13 @@
       </div>
       <div id="camera-letter" hidden>
         <div id="camera-letter-value" aria-label="Letter you are signing"></div>
-        J and Z move, so they can't be read yet. Type them instead.
+        <div id="camera-buttons">
+          <button id="camera-space" type="button">Space</button>
+          <button id="camera-delete" type="button">Delete last letter</button>
+        </div>
+        Hold each letter until it says "added". It goes into the message box, where you can correct it before sending.
+        For a double letter, slide or bounce your hand. To end a word, take your hand out of view.
+        J, Z, R and U can't be read yet. Type them instead.
       </div>
       <div id="camera-status" role="status"></div>
     </section>

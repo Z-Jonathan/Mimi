@@ -16,7 +16,7 @@ The avatar signs the **reply**, never the user's own message. For example:
 
 - **Part 3 (sign the reply):** built, milestones 1–8. No clip has been reviewed by a fluent signer yet, so every sign is still `reviewed: false`.
 - **Part 2 (write the reply):** built, milestones 9–10. See Open questions for what is still undecided.
-- **Part 1 (read the user's signing):** current focus, milestones 11–16. The camera and hand tracking are built and checked on a real webcam (milestone 11). The page shows the letter being signed (milestone 12), but this hasn't been tested with people yet, and R and U can't be read (see Findings). Letters don't reach the message box yet, so typed text stands in.
+- **Part 1 (read the user's signing):** current focus, milestones 11–16. The camera and hand tracking are built and checked on a real webcam (milestone 11). The page shows the letter being signed (milestone 12), but this hasn't been tested with people yet, and R and U can't be read (see Findings). Letters held still go into the message box (milestone 13), checked with sample landmarks but not yet with a person signing.
 
 ## Pipeline
 
@@ -69,7 +69,7 @@ What the camera step produces for each video frame, and the only thing the lette
 
 ### Part 1: Letters
 
-One classifier result per frame. The spelling step reads these and writes the message.
+One classifier result per frame. The spelling step reads these, together with the frame's hand landmarks, and writes the message.
 
 ```json
 { "time": 1234.5, "letter": "A", "confidence": 0.97 }
@@ -261,9 +261,15 @@ Measured on their data, most of which the model was trained on, so real use will
 
 ### From letters to a message
 
-- A letter counts once it has been held steady, with enough confidence, for a short time. The hold time and confidence limit are set by testing with real signers.
-- Letting go of a letter, or moving on, allows the next one. How a double letter (as in HELLO) is told apart from one long hold is decided in milestone 13.
-- A pause with no hand in view ends the word.
+Built in `src/recognize/speller.ts`. Every time and distance below is provisional, to be set by testing with real signers.
+
+- A letter counts once it has been held still for 0.5 seconds with enough confidence. Unclear images of up to 0.1 seconds don't break a hold.
+- Moving on to another letter needs no pause between them.
+- **Double letters:** the same letter counts again only after the hand has moved, by sliding, bouncing, or letting go and making the letter again. A long hold is never a double letter, and neither is a hold that is unclear for a while. "Moved" means that the 21 points moved by a quarter of a palm length on average within 0.2 seconds, so slow drifting doesn't count. No letter is accepted while the hand is moving.
+- One second with no hand in view ends the word. The space is added when the next word starts. A "Space" button does the same by hand.
+- **Delete is a button**, not a gesture: we have no confirmed sign for it. After a delete, the next letter continues the same word, even after a pause, because the user is correcting it.
+- With two hands in view nothing is read, and the word doesn't end.
+- Spelling replaces the example text and a message that was already sent. Otherwise it adds to the end of what is in the box.
 - The page shows the current letter with its confidence, and the text so far. An unclear hand is shown as unclear, never silently skipped.
 - The text goes into the message box, where the user can correct it. **It is never sent automatically**, because a wrong letter would change the question.
 
@@ -393,6 +399,8 @@ The Kaggle set looks like the best start if its license allows it: it is much sm
 13. **Letters → message.**
     - Hold, release, double letters, spaces, and delete, as specified above.
     - Put the text in the message box, to be corrected and sent by the user.
+    - Built. Checked in the page by replacing the hand tracker's output with sample landmarks: COFFEE, a second word, delete and space all work.
+    - Still to do: spell a word to a real webcam, and set the hold time and movement limits with signers.
 14. **J and Z.**
     - Recognize them from the path of the fingertip over time (J starts from the I handshape). Until then, the page says that J and Z must be typed.
 15. **Whole signs: data and model.**
@@ -448,7 +456,7 @@ For the avatar's motion (part 3). Part 1's sources are in the two "Signing → m
 ## Open questions
 
 - **Source of the fingerspelling images:** the repo doesn't name the image dataset behind its landmarks. Proposed: fine for a prototype, but ask the authors before any public release, or retrain on our own recordings.
-- **Who tests part 1?** Fluent signers should judge whether the letters are read correctly, and whether the hold time feels natural.
+- **Who tests part 1?** Fluent signers should judge whether the letters are read correctly, and whether the hold time feels natural. They should also check that a natural double letter moves the hand enough to be noticed, and that ordinary spelling doesn't double letters by mistake.
 
 - **Live data:** the LLM can't answer "How is the weather today?" truthfully without a source. Keep "I don't know" for now, or give it web search or a weather lookup?
 - **Conversation memory:** should each message stand alone, or should the LLM see earlier messages, so that follow-ups like "Why?" work? Proposed: each message stands alone in milestone 9, with memory added after.

@@ -10,6 +10,10 @@ describe('describeLetter', () => {
     expect(describeLetter(frame(hand), { time: 0, letter: 'A', confidence: 0.998 })).toBe('A 99%');
   });
 
+  it('says when a letter has been added to the message', () => {
+    expect(describeLetter(frame(hand), { time: 0, letter: 'A', confidence: 0.95 }, true)).toBe('A 95% · added');
+  });
+
   it('says when a hand is unclear', () => {
     expect(describeLetter(frame(hand), { time: 0, letter: null, confidence: 0.6 })).toBe('Unclear');
   });

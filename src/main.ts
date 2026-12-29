@@ -3,6 +3,7 @@ import { describeGloss } from './gloss/describeGloss';
 import type { Gloss } from './gloss/gloss';
 import { parseNotation } from './gloss/parseNotation';
 import { textToGloss } from './gloss/textToGloss';
+import { MessageBox } from './messageBox';
 import type { Clip } from './motion/clip';
 import {
   DEFAULT_LETTERS_PER_SECOND,
@@ -42,6 +43,8 @@ const spellButton = document.querySelector<HTMLButtonElement>('#spell-button')!;
 const currentEl = document.querySelector<HTMLOutputElement>('#current')!;
 const replyEl = document.querySelector<HTMLDivElement>('#reply')!;
 const statusEl = document.querySelector<HTMLDivElement>('#status')!;
+
+const messageBox = new MessageBox(messageInput);
 
 function showStatus(message: string, kind: 'info' | 'error' = 'info'): void {
   statusEl.textContent = message;
@@ -119,6 +122,7 @@ async function replyInSign(): Promise<void> {
   stage.stop();
   showReply('');
   showStatus('Writing a reply…');
+  messageBox.markSent();
   const reply = await writeReply(messageInput.value);
   showReply(reply);
   showStatus('Translating the reply to ASL gloss…');
@@ -210,7 +214,8 @@ function enableControls(clip: Clip): void {
 }
 
 async function start(): Promise<void> {
-  enableCameraPanel();
+  const cameraPanel = enableCameraPanel(messageBox);
+  messageInput.addEventListener('input', cameraPanel.onTyped);
   const name = new URLSearchParams(location.search).get('avatar') ?? DEFAULT_AVATAR;
   showStatus(`Loading ${name}…`);
   const { vrmVersion, warnings } = await stage.load(name);
