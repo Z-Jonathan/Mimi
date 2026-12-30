@@ -19,7 +19,7 @@ For each one: name, source, license, whether it may be redistributed, and where 
   - Redistribution: allowed
   - Attribution: not required
 - **Redistribution allowed:** yes. The `.vrm` is still git-ignored for now (`public/avatars/*.vrm`).
-- **Files:** `public/avatars/AvatarSample_A.vrm` (not committed), `public/avatars/AvatarSample_A.face.json` (our own work).
+- **Files:** `public/avatars/AvatarSample_A.vrm` (not committed), `public/avatars/AvatarSample_A.face.json` (our own work), `public/landing/mimi.webp` (a picture of the avatar, for the landing page).
 
 ## Datasets
 

@@ -3,105 +3,73 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Requests may only go to this app itself: MediaPipe would otherwise send usage metrics to Google. -->
-    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:" />
-    <title>Mimi</title>
-    <style>
-      html, body { margin: 0; height: 100%; background: #20232a; overflow: hidden; }
-      #app { width: 100%; height: 100%; display: block; }
-      #messages {
-        position: fixed; left: 12px; bottom: 12px; max-width: min(60ch, calc(100vw - 24px));
-        display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
-      }
-      #reply, #status {
-        font: 14px/1.4 system-ui, sans-serif; color: #e8e8e8;
-        background: rgba(0, 0, 0, 0.55); padding: 8px 12px; border-radius: 6px;
-        white-space: pre-wrap;
-      }
-      #reply { font-size: 18px; }
-      #status.error { background: rgba(140, 20, 20, 0.85); }
-      #reply:empty, #status:empty { display: none; }
-      #controls {
-        position: fixed; left: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
-        font: 14px/1.4 system-ui, sans-serif; color: #e8e8e8;
-        background: rgba(0, 0, 0, 0.55); padding: 8px 12px; border-radius: 6px;
-      }
-      #controls :is(button, input, select) { font: inherit; }
-      #controls a { color: #9cc4ff; }
-      #play { min-width: 5em; }
-      #message, #sentence, #spell, #sign { display: contents; }
-      #message-text, #notation { width: 28em; }
-      #notation-help { flex-basis: 100%; opacity: 0.8; }
-      #word { width: 10em; }
-      #speed-value { display: inline-block; min-width: 2em; }
-      #camera {
-        position: fixed; right: 12px; bottom: 12px; width: min(320px, 40vw);
-        font: 14px/1.4 system-ui, sans-serif; color: #e8e8e8;
-        background: rgba(0, 0, 0, 0.55); border-radius: 6px; overflow: hidden;
-      }
-      #camera-view { position: relative; }
-      /* Only the preview is mirrored. The hand tracker reads the video as the camera sees it. */
-      #camera-video, #camera-overlay { display: block; width: 100%; transform: scaleX(-1); }
-      #camera-overlay { position: absolute; inset: 0; height: 100%; }
-      #camera-letter { padding: 8px 12px 0; }
-      #camera-letter-value { min-height: 1.2em; font-size: 24px; line-height: 1.2; font-weight: 600; }
-      #camera-buttons { display: flex; gap: 8px; margin: 6px 0; }
-      #camera-buttons button { font: inherit; }
-      #camera-status { padding: 8px 12px; }
-      #camera-status.error { background: rgba(140, 20, 20, 0.85); }
-      #current { min-width: 1.2em; font-size: 24px; line-height: 1; font-weight: 600; text-align: center; }
-    </style>
+    <title>Mimi: a 3D avatar that answers in ASL</title>
+    <meta name="description" content="Fingerspell to your camera or type in English. Mimi, a 3D avatar, signs a reply in American Sign Language." />
+    <link rel="stylesheet" href="/src/landing/style.css" />
   </head>
   <body>
-    <canvas id="app"></canvas>
-    <div id="controls">
-      <button id="play" type="button" disabled>Play test clip</button>
-      <label><input id="loop" type="checkbox" /> Loop</label>
-      <form id="message">
-        <label>Message <input id="message-text" type="text" autocomplete="off" value="Do you want coffee?" /></label>
-        <button id="message-button" type="submit" disabled>Send</button>
-      </form>
-      <form id="sentence">
-        <label>ASL gloss <input id="notation" type="text" autocomplete="off" spellcheck="false" value="HELLO MY NAME fs:JOHN" aria-describedby="notation-help" /></label>
-        <button id="sentence-button" type="submit" disabled>Sign sentence</button>
-      </form>
-      <form id="sign">
-        <label>Sign <select id="gloss"></select></label>
-        <button id="sign-button" type="submit" disabled>Sign</button>
-      </form>
-      <form id="spell">
-        <label>Fingerspell <input id="word" type="text" autocomplete="off" spellcheck="false" value="JOHN" /></label>
-        <label>Letters per second <input id="speed" type="range" step="0.5" /> <span id="speed-value"></span></label>
-        <label>Double letters <select id="doubles"></select></label>
-        <button id="spell-button" type="submit" disabled>Spell</button>
-      </form>
-      <div id="notation-help">Facial grammar wraps the signs it covers: yes-no-question(YOU WANT COFFEE). Also wh-question, negation, affirmation, topic, conditional.</div>
-      <button id="camera-button" type="button" disabled>Turn camera on</button>
-      <a href="/review.html">Review signs</a>
-      <output id="current" aria-label="Sign or letter on show"></output>
-    </div>
-    <section id="camera" aria-label="Your camera" hidden>
-      <div id="camera-view">
-        <video id="camera-video" playsinline muted></video>
-        <canvas id="camera-overlay"></canvas>
-      </div>
-      <div id="camera-letter" hidden>
-        <div id="camera-letter-value" aria-label="Letter you are signing"></div>
-        <div id="camera-buttons">
-          <button id="camera-space" type="button">Space</button>
-          <button id="camera-delete" type="button">Delete last letter</button>
+    <header>
+      <a class="wordmark" href="/">Mimi</a>
+      <nav aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#today">What works today</a>
+        <a class="button small" href="/app.html">Try Mimi</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="pitch">
+          <h1>Mimi answers you in ASL.</h1>
+          <p>Mimi is a 3D avatar that replies in American Sign Language. Fingerspell to your camera, or type in English.</p>
+          <a class="button" href="/app.html">Try Mimi</a>
         </div>
-        Hold each letter until it says "added". It goes into the message box, where you can correct it before sending.
-        For a double letter, slide or bounce your hand. To end a word, take your hand out of view.
-        Draw J and Z in the air without holding them first, then stop for a moment.
-        R and U can't be read yet. Type them instead.
-      </div>
-      <div id="camera-status" role="status"></div>
-    </section>
-    <div id="messages">
-      <div id="reply" role="status" aria-label="Mimi's reply"></div>
-      <div id="status" role="status"></div>
-    </div>
-    <script type="module" src="/src/main.ts"></script>
+        <figure id="mimi">
+          <div class="view">
+            <img src="/landing/mimi.webp" width="960" height="1080" alt="Mimi, a 3D avatar with short brown hair, raising one hand to the forehead" />
+            <canvas id="mimi-canvas" aria-hidden="true"></canvas>
+          </div>
+          <figcaption>
+            <span>Mimi signing HELLO. Draft sign, not yet checked by a fluent signer.</span>
+            <button id="replay" type="button" hidden>Sign it again</button>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section id="how">
+        <h2>How it works</h2>
+        <ol>
+          <li>
+            <h3>You ask</h3>
+            <p>Spell a message letter by letter to your camera, or type it. You can correct it before you send it.</p>
+            <p class="line">“Do you want coffee?”</p>
+          </li>
+          <li>
+            <h3>Claude writes a reply</h3>
+            <p>The reply is written in English, then translated to ASL, which has its own grammar and word order.</p>
+            <p class="line">“Yes, please. I want coffee.”</p>
+          </li>
+          <li>
+            <h3>Mimi signs it</h3>
+            <p>The avatar signs the reply with hands, body and face. Eyebrows and head movement are part of the grammar. Words without a sign yet are fingerspelled.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section id="today">
+        <h2>What works today</h2>
+        <div class="notes">
+          <p>Mimi is an early prototype. No fluent signer has checked the signs yet, so please don’t learn ASL from Mimi.</p>
+          <p>The camera reads fingerspelled letters, not whole signs, and it can’t read R or U yet. You can type those instead.</p>
+          <p>Your camera video stays in your browser. It is never uploaded or saved. Only the message you send goes to Claude.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <a href="/app.html">Try Mimi</a>
+      <a href="/review.html">Review signs, if you’re a fluent signer</a>
+    </footer>
+    <script type="module" src="/src/landing/main.ts"></script>
   </body>
 </html>

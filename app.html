@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Requests may only go to this app itself: MediaPipe would otherwise send usage metrics to Google. -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:" />
+    <title>Mimi: talk in ASL</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #20232a; overflow: hidden; }
+      #app { width: 100%; height: 100%; display: block; }
+      #messages {
+        position: fixed; left: 12px; bottom: 12px; max-width: min(60ch, calc(100vw - 24px));
+        display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+      }
+      #reply, #status {
+        font: 14px/1.4 system-ui, sans-serif; color: #e8e8e8;
+        background: rgba(0, 0, 0, 0.55); padding: 8px 12px; border-radius: 6px;
+        white-space: pre-wrap;
+      }
+      #reply { font-size: 18px; }
+      #status.error { background: rgba(140, 20, 20, 0.85); }
+      #reply:empty, #status:empty { display: none; }
+      #controls {
+        position: fixed; left: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+        font: 14px/1.4 system-ui, sans-serif; color: #e8e8e8;
+        background: rgba(0, 0, 0, 0.55); padding: 8px 12px; border-radius: 6px;
+      }
+      #controls :is(button, input, select) { font: inherit; }
+      #controls a { color: #9cc4ff; }
+      #play { min-width: 5em; }
+      #message, #sentence, #spell, #sign { display: contents; }
+      #message-text, #notation { width: 28em; }
+      #notation-help { flex-basis: 100%; opacity: 0.8; }
+      #word { width: 10em; }
+      #speed-value { display: inline-block; min-width: 2em; }
+      #camera {
+        position: fixed; right: 12px; bottom: 12px; width: min(320px, 40vw);
+        font: 14px/1.4 system-ui, sans-serif; color: #e8e8e8;
+        background: rgba(0, 0, 0, 0.55); border-radius: 6px; overflow: hidden;
+      }
+      #camera-view { position: relative; }
+      /* Only the preview is mirrored. The hand tracker reads the video as the camera sees it. */
+      #camera-video, #camera-overlay { display: block; width: 100%; transform: scaleX(-1); }
+      #camera-overlay { position: absolute; inset: 0; height: 100%; }
+      #camera-letter { padding: 8px 12px 0; }
+      #camera-letter-value { min-height: 1.2em; font-size: 24px; line-height: 1.2; font-weight: 600; }
+      #camera-buttons { display: flex; gap: 8px; margin: 6px 0; }
+      #camera-buttons button { font: inherit; }
+      #camera-status { padding: 8px 12px; }
+      #camera-status.error { background: rgba(140, 20, 20, 0.85); }
+      #current { min-width: 1.2em; font-size: 24px; line-height: 1; font-weight: 600; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <canvas id="app"></canvas>
+    <div id="controls">
+      <button id="play" type="button" disabled>Play test clip</button>
+      <label><input id="loop" type="checkbox" /> Loop</label>
+      <form id="message">
+        <label>Message <input id="message-text" type="text" autocomplete="off" value="Do you want coffee?" /></label>
+        <button id="message-button" type="submit" disabled>Send</button>
+      </form>
+      <form id="sentence">
+        <label>ASL gloss <input id="notation" type="text" autocomplete="off" spellcheck="false" value="HELLO MY NAME fs:JOHN" aria-describedby="notation-help" /></label>
+        <button id="sentence-button" type="submit" disabled>Sign sentence</button>
+      </form>
+      <form id="sign">
+        <label>Sign <select id="gloss"></select></label>
+        <button id="sign-button" type="submit" disabled>Sign</button>
+      </form>
+      <form id="spell">
+        <label>Fingerspell <input id="word" type="text" autocomplete="off" spellcheck="false" value="JOHN" /></label>
+        <label>Letters per second <input id="speed" type="range" step="0.5" /> <span id="speed-value"></span></label>
+        <label>Double letters <select id="doubles"></select></label>
+        <button id="spell-button" type="submit" disabled>Spell</button>
+      </form>
+      <div id="notation-help">Facial grammar wraps the signs it covers: yes-no-question(YOU WANT COFFEE). Also wh-question, negation, affirmation, topic, conditional.</div>
+      <button id="camera-button" type="button" disabled>Turn camera on</button>
+      <a href="/">About Mimi</a>
+      <a href="/review.html">Review signs</a>
+      <output id="current" aria-label="Sign or letter on show"></output>
+    </div>
+    <section id="camera" aria-label="Your camera" hidden>
+      <div id="camera-view">
+        <video id="camera-video" playsinline muted></video>
+        <canvas id="camera-overlay"></canvas>
+      </div>
+      <div id="camera-letter" hidden>
+        <div id="camera-letter-value" aria-label="Letter you are signing"></div>
+        <div id="camera-buttons">
+          <button id="camera-space" type="button">Space</button>
+          <button id="camera-delete" type="button">Delete last letter</button>
+        </div>
+        Hold each letter until it says "added". It goes into the message box, where you can correct it before sending.
+        For a double letter, slide or bounce your hand. To end a word, take your hand out of view.
+        Draw J and Z in the air without holding them first, then stop for a moment.
+        R and U can't be read yet. Type them instead.
+      </div>
+      <div id="camera-status" role="status"></div>
+    </section>
+    <div id="messages">
+      <div id="reply" role="status" aria-label="Mimi's reply"></div>
+      <div id="status" role="status"></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

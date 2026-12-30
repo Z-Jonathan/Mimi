@@ -1,0 +1,90 @@
+:root {
+  --ground: #eef2fb;
+  --panel: #cddcff;
+  --ink: #16204a;
+  --soft: #46507a;
+  --accent: #2c43c8;
+  --accent-deep: #1f319c;
+  --line: #c3cde8;
+  accent-color: var(--accent);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0 auto; max-width: 1200px; padding: 0 clamp(20px, 4vw, 48px);
+  background: var(--ground); color: var(--ink);
+  font: 17px/1.55 system-ui, sans-serif;
+}
+::selection { background: var(--accent); color: #fff; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+h1, h2, h3, p, figure, ol { margin: 0; }
+h1, h2 { line-height: 1.05; letter-spacing: -0.025em; text-wrap: balance; }
+h1 { font-size: clamp(2.6rem, 5.6vw, 4.75rem); font-weight: 700; }
+h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); }
+h3 { font-size: 1.25rem; line-height: 1.3; }
+a { color: inherit; text-underline-offset: 0.25em; }
+
+header { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 20px 0; }
+.wordmark { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
+nav { display: flex; align-items: center; gap: 28px; }
+nav a { text-decoration: none; }
+nav a:not(.button):hover { text-decoration: underline; }
+
+.button {
+  display: inline-block; padding: 14px 28px; border-radius: 999px;
+  background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap;
+  transition: background 0.15s ease-out;
+}
+.button:hover { background: var(--accent-deep); }
+.button:focus-visible { border-radius: 999px; }
+.button.small { padding: 8px 18px; }
+
+.hero { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 5vw, 72px); align-items: center; padding: 12px 0 0; }
+.pitch p { margin: 24px 0 32px; max-width: 34ch; font-size: 1.25rem; line-height: 1.5; color: var(--soft); }
+
+/* The picture and the live avatar share one frame, so swapping them doesn't move her. */
+.view { position: relative; height: min(68vh, 620px); min-height: 380px; border-radius: 28px; overflow: hidden; background: var(--panel); }
+/* Taller than the frame, to crop in on the signing space: above the head down to the waist. */
+.view > * { position: absolute; top: -12%; left: 0; width: 100%; height: 125%; transition: opacity 0.3s ease-out; }
+/* The avatar's framing depends only on height, so the picture is fitted by height too. */
+.view img { left: 50%; width: auto; max-width: none; transform: translateX(-50%); }
+/* Dragging and scrolling should move the page, not the avatar's camera. */
+.view canvas { opacity: 0; pointer-events: none; }
+.live .view canvas { opacity: 1; }
+.live .view img { opacity: 0; }
+figcaption {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  min-height: 44px; margin-top: 12px; font-size: 0.9rem; line-height: 1.4; color: var(--soft);
+}
+#replay {
+  flex: none; padding: 8px 16px; border: 1px solid var(--accent); border-radius: 999px;
+  background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer;
+}
+#replay:hover { background: var(--panel); }
+
+main > section:not(.hero) { padding-top: clamp(72px, 10vw, 120px); scroll-margin-top: -32px; }
+ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 36px; padding: 0; list-style: none; }
+li p { margin-top: 8px; max-width: 38ch; color: var(--soft); }
+li .line { margin-top: 16px; font-size: 1.15rem; font-weight: 600; color: var(--accent); }
+
+#today { display: grid; grid-template-columns: 1fr 2fr; gap: 40px; }
+.notes p { max-width: 62ch; }
+.notes p + p { margin-top: 20px; }
+
+footer {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px;
+  margin-top: clamp(72px, 10vw, 120px); padding: 24px 0 32px; border-top: 1px solid var(--line);
+}
+
+@media (max-width: 800px) {
+  .hero, ol, #today { grid-template-columns: 1fr; }
+  #today { gap: 20px; }
+  nav { gap: 16px; }
+  nav a:not(.button) { display: none; }
+  .view { height: 52vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .button, .view > * { transition: none; }
+}

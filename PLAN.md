@@ -219,7 +219,7 @@ This file connects the avatar-independent formats to one specific model. Swappin
 
 - **Entry point:** `src/recognize/`. It outputs plain English text and knows nothing about replies, gloss or motion.
 - **Runs in the browser.** Camera video never leaves the user's machine and is never saved. The hand model and its WebAssembly files are served by the app, not by a CDN.
-- **No metrics are sent to Google.** MediaPipe's web package sends usage metrics (not images) and has no setting to turn that off. A Content-Security-Policy in `index.html` lets the page connect only to the app itself, which blocks them. Any new outside service the page calls must be added there on purpose.
+- **No metrics are sent to Google.** MediaPipe's web package sends usage metrics (not images) and has no setting to turn that off. A Content-Security-Policy in `app.html` lets the page connect only to the app itself, which blocks them. Any new outside service the page calls must be added there on purpose.
 - **The camera is opt-in:** a button turns it on and off, and the page shows when it is on. If the camera is refused or missing, the app says so and typing still works.
 
 ### What we take from American-Sign-Language-Detection
