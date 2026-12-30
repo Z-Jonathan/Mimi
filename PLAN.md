@@ -16,7 +16,7 @@ The avatar signs the **reply**, never the user's own message. For example:
 
 - **Part 3 (sign the reply):** built, milestones 1–8. No clip has been reviewed by a fluent signer yet, so every sign is still `reviewed: false`.
 - **Part 2 (write the reply):** built, milestones 9–10. See Open questions for what is still undecided.
-- **Part 1 (read the user's signing):** current focus, milestones 11–16. The camera and hand tracking are built and checked on a real webcam (milestone 11). The page shows the letter being signed (milestone 12), but this hasn't been tested with people yet, and R and U can't be read (see Findings). Letters held still go into the message box (milestone 13), checked with sample landmarks but not yet with a person signing.
+- **Part 1 (read the user's signing):** current focus, milestones 11–16. The camera and hand tracking are built and checked on a real webcam (milestone 11). The page shows the letter being signed (milestone 12), but this hasn't been tested with people yet, and R and U can't be read (see Findings). Letters held still go into the message box (milestone 13), checked with sample landmarks but not yet with a person signing. J and Z are read from the fingertip's path (milestone 14), checked only with made-up paths and the avatar's own unreviewed J and Z.
 
 ## Pipeline
 
@@ -75,7 +75,7 @@ One classifier result per frame. The spelling step reads these, together with th
 { "time": 1234.5, "letter": "A", "confidence": 0.97 }
 ```
 
-- `letter` is `null` when there is no hand, when there are two (we can't know which one is spelling), when the classifier isn't sure enough, or when its answer is J or Z. It never guesses.
+- `letter` is `null` when there is no hand, when there are two (we can't know which one is spelling), when the classifier isn't sure enough, or when its answer is J or Z. It never guesses. J and Z come from a separate step that follows the fingertip (see J and Z).
 - `confidence` is the classifier's score for its best answer, even if that wasn't accepted. It is 0 if there wasn't exactly one hand.
 
 The format for recognized signs is decided in milestone 15.
@@ -243,7 +243,7 @@ Measured on their data, most of which the model was trained on, so real use will
 - **Confidence helps:** above 0.9 confidence it is right 99% of the time, but that covers only half of the images. So we wait for a sure answer over several frames.
 - **Mirroring matters:** accuracy on upright hands falls from 88% to 77% if the image is mirrored. The classifier gets unmirrored landmarks, and only the preview is mirrored. For a left hand, `x` is flipped first, so that it looks like a right hand.
 - **Image shape matters:** `x` and `y` must be scaled to pixels before preparing them, or the hand is stretched.
-- **J and Z need motion.** The model gives them from a single still frame, which can't be right. Its J and Z answers are not accepted; see milestone 14.
+- **J and Z need motion.** The model gives them from a single still frame, which can't be right. Its J and Z answers are not accepted; see J and Z below.
 - **Upside-down hands:** about a third of the rows have the hand upside down, because the authors also added vertically flipped copies. Dropping them is the first thing to try if we retrain.
 - **Bad row:** row 35,522 is two rows run together. Skip it, and log that it was skipped.
 - **R and U can't be read at a 0.9 limit.** Measured on the quarter of the images their notebook held out (hand upright), our port accepts the right letter this often:
@@ -272,6 +272,18 @@ Built in `src/recognize/speller.ts`. Every time and distance below is provisiona
 - Spelling replaces the example text and a message that was already sent. Otherwise it adds to the end of what is in the box.
 - The page shows the current letter with its confidence, and the text so far. An unclear hand is shown as unclear, never silently skipped.
 - The text goes into the message box, where the user can correct it. **It is never sent automatically**, because a wrong letter would change the question.
+
+### J and Z
+
+Built in `src/recognize/movingLetters.ts`, without a trained model: we have no recordings of people drawing these letters. Every limit is provisional, and accuracy on real people hasn't been measured.
+
+- **Handshape:** J needs only the little finger out, and starts from an I that the classifier accepts. Z needs only the index finger out. This is worked out from the landmarks, with depth, because the finger can point at the camera. On the repo's upright rows (without depth), it holds for 93% of I, 83% of J and 87% of Z. It also holds for other pointing letters (D, G, L, X, Y), so the path has to decide.
+- **Path:** the fingertip's path is compared with a printed J or Z in a few proportions, as the signer sees it. It must be at least half a palm long and take at most 3 seconds. It isn't corrected for tilt: a Z tilted by 20° is refused. A J must also bend and end to the side.
+- **End:** the letter counts when the fingertip has been still for 0.25 seconds, or when the hand goes on to another handshape or out of view. The hand may first move to where the letter starts, so ZZ is two Zs with a short stop after each.
+- **Not clear means not added.** A path that doesn't fit adds nothing.
+- While a letter is being drawn, no still letter is accepted. A finished J that is still held isn't also an I.
+- An I that is held for half a second before a J is added as I. The page says to draw J without holding it first.
+- **Left hands** are read mirrored, for both letters (see Open questions).
 
 ## Signing → message: whole signs
 
@@ -402,7 +414,9 @@ The Kaggle set looks like the best start if its license allows it: it is much sm
     - Built. Checked in the page by replacing the hand tracker's output with sample landmarks: COFFEE, a second word, delete and space all work.
     - Still to do: spell a word to a real webcam, and set the hold time and movement limits with signers.
 14. **J and Z.**
-    - Recognize them from the path of the fingertip over time (J starts from the I handshape). Until then, the page says that J and Z must be typed.
+    - Recognize them from the path of the fingertip over time (J starts from the I handshape), as specified above.
+    - Built. JAZZ was spelled in the page with the avatar's finger joints in place of the hand tracker's output. That motion is ours and unreviewed, so it shows that the code works, not that people's J and Z are read.
+    - Still to do: test with signers on a real webcam, set the limits, and record the accuracy here.
 15. **Whole signs: data and model.**
     - Choose the dataset, sign list and model, and write the spec and formats here. Get the project owner's approval, then record the license **before** downloading.
     - Start with a small set of signs, including the 24 the avatar knows where the data has them.
@@ -457,6 +471,9 @@ For the avatar's motion (part 3). Part 1's sources are in the two "Signing → m
 
 - **Source of the fingerspelling images:** the repo doesn't name the image dataset behind its landmarks. Proposed: fine for a prototype, but ask the authors before any public release, or retrain on our own recordings.
 - **Who tests part 1?** Fluent signers should judge whether the letters are read correctly, and whether the hold time feels natural. They should also check that a natural double letter moves the hand enough to be noticed, and that ordinary spelling doesn't double letters by mistake.
+
+- **J and Z from left-handed signers:** we expect both letters mirrored. Is that right for Z, or do some left-handed signers draw it the same way round as right-handed ones? Those would not be read now.
+- **How do signers draw J and Z in ordinary spelling?** The paths we accept follow the printed letters. A signer should say how small, fast or loose they may be, and how a double Z is made.
 
 - **Live data:** the LLM can't answer "How is the weather today?" truthfully without a source. Keep "I don't know" for now, or give it web search or a weather lookup?
 - **Conversation memory:** should each message stand alone, or should the LLM see earlier messages, so that follow-ups like "Why?" work? Proposed: each message stands alone in milestone 9, with memory added after.

@@ -14,6 +14,10 @@ describe('describeLetter', () => {
     expect(describeLetter(frame(hand), { time: 0, letter: 'A', confidence: 0.95 }, true)).toBe('A 95% · added');
   });
 
+  it('says when a drawn letter has been added', () => {
+    expect(describeLetter(frame(hand), { time: 0, letter: null, confidence: 0.6 }, false, 'J')).toBe('J · added');
+  });
+
   it('says when a hand is unclear', () => {
     expect(describeLetter(frame(hand), { time: 0, letter: null, confidence: 0.6 })).toBe('Unclear');
   });

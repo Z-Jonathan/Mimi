@@ -2,6 +2,7 @@ import { drawHands } from './drawHands';
 import { HandCamera, type CameraState } from './handCamera';
 import type { HandFrame } from './handFrame';
 import { readLetter, type LetterReading } from './letterClassifier';
+import { MovingLetterReader, type MovingLetter } from './movingLetters';
 import { Speller, type SpelledLetter } from './speller';
 
 const BUTTON_TEXT: Record<CameraState, string> = {
@@ -16,10 +17,19 @@ export function describeHands({ hands }: HandFrame): string {
   return `Camera on. In view: ${hands.map((h) => `${h.side} hand`).join(', ')}.`;
 }
 
-/** The letter being signed, as text, and whether it has been added to the message. An unclear one is never named. */
-export function describeLetter({ hands }: HandFrame, { letter, confidence }: LetterReading, added = false): string {
+/**
+ * The letter being signed, as text, and whether it has been added to the message.
+ * An unclear one is never named. `drawn` is a J or Z that was just added.
+ */
+export function describeLetter(
+  { hands }: HandFrame,
+  { letter, confidence }: LetterReading,
+  added = false,
+  drawn: MovingLetter | null = null,
+): string {
   if (hands.length === 0) return '';
   if (hands.length > 1) return 'Spell with one hand in view';
+  if (drawn) return `${drawn} · added`;
   if (!letter) return 'Unclear';
   return `${letter} ${Math.floor(confidence * 100)}%${added ? ' · added' : ''}`;
 }
@@ -50,10 +60,12 @@ export function enableCameraPanel(message: SpellingTarget): { onTyped(): void } 
   const statusEl = document.querySelector<HTMLElement>('#camera-status')!;
 
   const speller = new Speller();
+  const movingLetters = new MovingLetterReader();
 
   const camera = new HandCamera(video, {
     onState(state) {
       speller.reset();
+      movingLetters.reset();
       button.textContent = BUTTON_TEXT[state];
       panel.hidden = state === 'off';
       view.hidden = false;
@@ -68,9 +80,9 @@ export function enableCameraPanel(message: SpellingTarget): { onTyped(): void } 
       const text = describeHands(frame);
       if (statusEl.textContent !== text) statusEl.textContent = text;
       const reading = readLetter(frame);
-      const spelled = speller.read(frame, reading);
+      const spelled = speller.read(frame, reading, movingLetters.read(frame, reading));
       if (spelled) message.spell(spelled);
-      const letter = describeLetter(frame, reading, speller.isAdded(reading.letter));
+      const letter = describeLetter(frame, reading, speller.isAdded(reading.letter), speller.drawn);
       if (letterEl.textContent !== letter) letterEl.textContent = letter;
     },
     onError(err) {
@@ -92,5 +104,10 @@ export function enableCameraPanel(message: SpellingTarget): { onTyped(): void } 
     speller.continueWord();
   });
   button.disabled = false;
-  return { onTyped: () => speller.interrupt() };
+  return {
+    onTyped() {
+      speller.interrupt();
+      movingLetters.reset();
+    },
+  };
 }

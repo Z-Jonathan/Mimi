@@ -16,7 +16,7 @@ export interface LetterReading {
 /** Below this, a letter is unclear. Provisional, to be set by testing with signers. */
 export const MIN_CONFIDENCE = 0.9;
 
-/** These move, so a single image can't show them (milestone 14). */
+/** These move, so a single image can't show them. movingLetters.ts reads them. */
 const MOVING_LETTERS: readonly string[] = ['J', 'Z'];
 
 /**

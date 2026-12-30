@@ -1,5 +1,6 @@
 import type { HandFrame, Point } from './handFrame';
 import type { LetterReading } from './letterClassifier';
+import type { Drawing, MovingLetter } from './movingLetters';
 
 // All of these are provisional, to be set by testing with signers (PLAN.md, From letters to a message).
 
@@ -12,6 +13,9 @@ export const WORD_PAUSE_MS = 1000;
 /** The hand is moving if its points moved this far, in palm lengths, within `MOVE_WINDOW_MS`. */
 export const MOVE_DISTANCE = 0.25;
 export const MOVE_WINDOW_MS = 200;
+
+/** What the handshape of a finished J or Z can be read as while the hand stays there. */
+const LEFT_OVER: Record<MovingLetter, string> = { J: 'I', Z: 'D' };
 
 /** A letter to add to the message. */
 export interface SpelledLetter {
@@ -42,7 +46,8 @@ function movement(from: Pixels, to: Pixels): number {
  * Turns the letters read from single images into spelled letters. A letter counts
  * once, when it has been held still. The same letter counts again only after the
  * hand has moved: a slide, a bounce, or letting go. A long hold is never a double
- * letter, and neither is a hold that is unclear for a while.
+ * letter, and neither is a hold that is unclear for a while. J and Z count as soon
+ * as they have been drawn.
  */
 export class Speller {
   /** Where the hand was in the last `MOVE_WINDOW_MS`. */
@@ -51,13 +56,25 @@ export class Speller {
   #hold: { letter: string; since: number; seen: number } | null = null;
   /** The letter that was just added. It doesn't count again until the hand moves. */
   #added: string | null = null;
+  /** The J or Z that was just added, until the hand moves or another letter is added. */
+  #drawn: MovingLetter | null = null;
   #startsWord = true;
   /** Set after a delete: a pause doesn't end the word, because the user is correcting it. */
   #correcting = false;
   #noHandSince: number | null = null;
 
-  /** Takes one image's hands and the letter read from them. Returns a letter when it counts. */
-  read({ width, height, hands }: HandFrame, { time, letter }: LetterReading): SpelledLetter | null {
+  /** Takes one image's hands and what was read from them. Returns a letter when it counts. */
+  read(
+    { width, height, hands }: HandFrame,
+    { time, letter }: LetterReading,
+    drawing: Drawing = { letter: null, drawing: false },
+  ): SpelledLetter | null {
+    if (drawing.letter) {
+      // The movement up to here was the letter itself.
+      this.#recent = [];
+      this.#drawn = drawing.letter;
+      return this.#add(drawing.letter);
+    }
     if (hands.length !== 1) {
       this.#recent = [];
       this.#hold = null;
@@ -74,20 +91,28 @@ export class Speller {
     if (moving) {
       this.#hold = null;
       this.#added = null;
+      this.#drawn = null;
+      return null;
+    }
+    // The handshape of a J or Z on its way isn't a still letter.
+    if (drawing.drawing) {
+      this.#hold = null;
       return null;
     }
 
     if (this.#hold && time - this.#hold.seen > MAX_UNCLEAR_MS) this.#hold = null;
-    if (letter === null) return null;
+    if (letter === null || (this.#drawn && letter === LEFT_OVER[this.#drawn])) return null;
     if (this.#hold?.letter !== letter) this.#hold = { letter, since: time, seen: time };
     this.#hold.seen = time;
     if (letter === this.#added || time - this.#hold.since < HOLD_MS) return null;
 
-    const spelled = { letter, startsWord: this.#startsWord };
-    this.#added = letter;
-    this.#startsWord = false;
-    this.#correcting = false;
-    return spelled;
+    this.#drawn = null;
+    return this.#add(letter);
+  }
+
+  /** The J or Z that has just been added, while the hand still shows it. */
+  get drawn(): MovingLetter | null {
+    return this.#drawn;
   }
 
   /** Whether this letter has just been added and is still held, so that the user can go on to the next one. */
@@ -111,15 +136,26 @@ export class Speller {
     this.#recent = [];
     this.#hold = null;
     this.#added = null;
+    this.#drawn = null;
     this.#startsWord = true;
     this.#correcting = false;
     this.#noHandSince = null;
+  }
+
+  #add(letter: string): SpelledLetter {
+    const spelled = { letter, startsWord: this.#startsWord };
+    this.#hold = null;
+    this.#added = letter;
+    this.#startsWord = false;
+    this.#correcting = false;
+    return spelled;
   }
 
   #waitForWordEnd(time: number): void {
     this.#noHandSince ??= time;
     if (time - this.#noHandSince < WORD_PAUSE_MS) return;
     this.#added = null;
+    this.#drawn = null;
     if (!this.#correcting) this.#startsWord = true;
   }
 }
