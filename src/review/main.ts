@@ -57,7 +57,7 @@ let drafts: Drafts = emptyDrafts();
 const stage = new Stage(el<HTMLCanvasElement>('app'), () => {
   const segment = current && segmentAt(current.timeline, stage.frame);
   el('current').textContent = segment?.gloss.replace(/^FS-/, '') ?? '';
-});
+}, { transparent: true });
 
 function say(message: string, kind: 'info' | 'error' = 'info'): void {
   messageEl.textContent = message;

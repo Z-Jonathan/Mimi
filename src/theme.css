@@ -1,0 +1,25 @@
+/* Every color on the site. All three pages load this file, and none of them names a color of its own. */
+:root {
+  --ground: #fbfbfe;
+  --ink: #12131c;
+  --soft: #595c70;
+  --line: #dadce8;
+  /* Only for the main button, active states (focus, selected, pressed, checked) and one small detail per page. */
+  --accent: #2c43c8;
+  accent-color: var(--accent);
+  color-scheme: light;
+}
+/* The landing page's header and hero. Black and white only, so the accent is white too. */
+.dark {
+  --ground: #0d0d0d;
+  --ink: #f5f5f5;
+  --soft: #b4b4b4;
+  --line: #3a3a3a;
+  --accent: var(--ink);
+  /* The background's grid: a line every 40px, and a fainter one every 10px. */
+  --grid: rgb(245 245 245 / 0.08);
+  --grid-fine: rgb(245 245 245 / 0.03);
+  color-scheme: dark;
+}
+::selection { background: var(--accent); color: var(--ground); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }

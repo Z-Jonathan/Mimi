@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="169 390 691 244" width="691" height="244">
+  <!-- Traced from logo.jpeg, in the light text color of the dark header. -->
+  <g fill="none" stroke="#f5f5f5" stroke-width="26">
+    <path d="M183 633.5V523.5a57.5 57.5 0 0 1 115 0V633.5M298.5 523.5a57.5 57.5 0 0 1 115 0V633.5M479 457.5V633.5" />
+    <path d="M544.5 633.5V523.5a57.5 57.5 0 0 1 115 0V633.5M660 523.5a57.5 57.5 0 0 1 115 0V633.5M840.5 457.5V633.5" />
+  </g>
+  <g fill="#f5f5f5"><circle cx="479" cy="409" r="18.8" /><circle cx="840.5" cy="409" r="18.8" /></g>
+</svg>

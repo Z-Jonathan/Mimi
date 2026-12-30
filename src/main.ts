@@ -61,7 +61,7 @@ let timeline: Timeline | null = null;
 const stage = new Stage(canvas, () => {
   playButton.textContent = stage.playing ? 'Stop' : 'Play test clip';
   currentEl.textContent = currentSign();
-});
+}, { transparent: true });
 
 function playClip(clip: Clip): string[] {
   showReply('');

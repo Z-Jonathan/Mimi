@@ -6,38 +6,45 @@
     <!-- Requests may only go to this app itself: MediaPipe would otherwise send usage metrics to Google. -->
     <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:" />
     <title>Mimi: talk in ASL</title>
+    <link rel="stylesheet" href="/src/theme.css" />
     <style>
-      html, body { margin: 0; height: 100%; background: #20232a; overflow: hidden; }
+      html, body { margin: 0; height: 100%; background: var(--ground); overflow: hidden; }
       #app { width: 100%; height: 100%; display: block; }
       #messages {
         position: fixed; left: 12px; bottom: 12px; max-width: min(60ch, calc(100vw - 24px));
         display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
       }
       #reply, #status {
-        font: 14px/1.4 system-ui, sans-serif; color: #e8e8e8;
-        background: rgba(0, 0, 0, 0.55); padding: 8px 12px; border-radius: 6px;
+        font: 14px/1.4 system-ui, sans-serif; color: var(--ink);
+        background: var(--ground); border: 1px solid var(--line); padding: 8px 12px; border-radius: 6px;
         white-space: pre-wrap;
       }
       #reply { font-size: 18px; }
-      #status.error { background: rgba(140, 20, 20, 0.85); }
+      #status.error { background: var(--ink); color: var(--ground); }
       #reply:empty, #status:empty { display: none; }
       #controls {
         position: fixed; left: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
-        font: 14px/1.4 system-ui, sans-serif; color: #e8e8e8;
-        background: rgba(0, 0, 0, 0.55); padding: 8px 12px; border-radius: 6px;
+        font: 14px/1.4 system-ui, sans-serif; color: var(--ink);
+        background: var(--ground); border: 1px solid var(--line); padding: 8px 12px; border-radius: 6px;
       }
       #controls :is(button, input, select) { font: inherit; }
-      #controls a { color: #9cc4ff; }
+      #controls a { color: inherit; }
+      button { background: var(--ground); color: var(--ink); border: 1px solid var(--soft); border-radius: 4px; }
+      button:hover { background: var(--line); }
+      :is(input, select, textarea) { background: var(--ground); color: var(--ink); border: 1px solid var(--soft); border-radius: 4px; }
+      :is(button, input, select, textarea):disabled { background: var(--ground); color: var(--soft); border-color: var(--line); }
+      #message-button:enabled { background: var(--accent); color: var(--ground); border-color: var(--accent); }
+      #message-button:enabled:hover { background: var(--ink); border-color: var(--ink); }
       #play { min-width: 5em; }
       #message, #sentence, #spell, #sign { display: contents; }
       #message-text, #notation { width: 28em; }
-      #notation-help { flex-basis: 100%; opacity: 0.8; }
+      #notation-help { flex-basis: 100%; color: var(--soft); }
       #word { width: 10em; }
       #speed-value { display: inline-block; min-width: 2em; }
       #camera {
         position: fixed; right: 12px; bottom: 12px; width: min(320px, 40vw);
-        font: 14px/1.4 system-ui, sans-serif; color: #e8e8e8;
-        background: rgba(0, 0, 0, 0.55); border-radius: 6px; overflow: hidden;
+        font: 14px/1.4 system-ui, sans-serif; color: var(--ink);
+        background: var(--ground); border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
       }
       #camera-view { position: relative; }
       /* Only the preview is mirrored. The hand tracker reads the video as the camera sees it. */
@@ -48,8 +55,8 @@
       #camera-buttons { display: flex; gap: 8px; margin: 6px 0; }
       #camera-buttons button { font: inherit; }
       #camera-status { padding: 8px 12px; }
-      #camera-status.error { background: rgba(140, 20, 20, 0.85); }
-      #current { min-width: 1.2em; font-size: 24px; line-height: 1; font-weight: 600; text-align: center; }
+      #camera-status.error { background: var(--ink); color: var(--ground); }
+      #current { min-width: 1.2em; font-size: 24px; line-height: 1; font-weight: 600; text-align: center; color: var(--accent); }
     </style>
   </head>
   <body>

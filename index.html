@@ -5,23 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Mimi: a 3D avatar that answers in ASL</title>
     <meta name="description" content="Fingerspell to your camera or type in English. Mimi, a 3D avatar, signs a reply in American Sign Language." />
+    <link rel="preload" href="/fonts/PaperMono.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/theme.css" />
     <link rel="stylesheet" href="/src/landing/style.css" />
   </head>
   <body>
-    <header>
-      <a class="wordmark" href="/">Mimi</a>
+    <header class="dark">
+      <a class="wordmark" href="/"><img src="/landing/logo.svg" width="691" height="244" alt="Mimi" /></a>
+      <!-- The hands are the ASL letters M, I, M, I. -->
       <nav aria-label="Main">
-        <a href="#how">How it works</a>
-        <a href="#today">What works today</a>
-        <a class="button small" href="/app.html">Try Mimi</a>
+        <a href="#how"><img src="/landing/hand-m.svg" alt="" />Process</a>
+        <a href="#today"><img src="/landing/hand-i.svg" alt="" />Status</a>
+        <a href="#donations"><img src="/landing/hand-m.svg" alt="" />Donations</a>
+        <a href="#contact"><img src="/landing/hand-i.svg" alt="" />Contact</a>
       </nav>
+      <a class="try" href="/app.html"><span>Try Mimi</span></a>
     </header>
 
     <main>
-      <section class="hero">
+      <section class="hero dark">
         <div class="pitch">
           <h1>Mimi answers you in ASL.</h1>
-          <p>Mimi is a 3D avatar that replies in American Sign Language. Fingerspell to your camera, or type in English.</p>
+          <p>Mimi is a 3D avatar that replies in American Sign Language.</p>
           <a class="button" href="/app.html">Try Mimi</a>
         </div>
         <figure id="mimi">
@@ -38,6 +43,7 @@
 
       <section id="how">
         <h2>How it works</h2>
+        <p class="intro">Fingerspell to your camera, or type in English.</p>
         <ol>
           <li>
             <h3>You ask</h3>
@@ -56,13 +62,23 @@
         </ol>
       </section>
 
-      <section id="today">
+      <section id="today" class="row">
         <h2>What works today</h2>
         <div class="notes">
           <p>Mimi is an early prototype. No fluent signer has checked the signs yet, so please don’t learn ASL from Mimi.</p>
           <p>The camera reads fingerspelled letters, not whole signs, and it can’t read R or U yet. You can type those instead.</p>
           <p>Your camera video stays in your browser. It is never uploaded or saved. Only the message you send goes to Claude.</p>
         </div>
+      </section>
+
+      <section id="donations" class="row">
+        <h2>Donations</h2>
+        <p>Mimi isn’t taking donations yet.</p>
+      </section>
+
+      <section id="contact" class="row">
+        <h2>Contact</h2>
+        <p>There’s no contact address yet.</p>
       </section>
     </main>
 

@@ -1,50 +1,127 @@
+@font-face {
+  font-family: 'Paper Mono'; src: url('/fonts/PaperMono.woff2') format('woff2');
+  font-weight: 100 800; font-display: swap;
+}
 :root {
-  --ground: #eef2fb;
-  --panel: #cddcff;
-  --ink: #16204a;
-  --soft: #46507a;
-  --accent: #2c43c8;
-  --accent-deep: #1f319c;
-  --line: #c3cde8;
-  accent-color: var(--accent);
+  /* The page grid. Every row of the page uses it, and so does the G-key overlay (gridOverlay.ts). */
+  --columns: 12;
+  --gap: 24px;
+  --margin: 72px;
+  --page: 1440px;
+  --tracks: repeat(var(--columns), minmax(0, 1fr));
+
+  /* Height of the header, which lies on top of the hero. */
+  --header: 72px;
+
+  /* The only sizes used for gaps. The page margins above are the one exception. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 48px;
+  --space-6: 96px;
+
+  /* The only three text sizes. Body text and labels tell headings, buttons and links apart by weight and colour. */
+  --font: system-ui, sans-serif;
+  /* For the nav and the buttons. */
+  --font-nav: 400 1rem/1.5 'Paper Mono', ui-monospace, Menlo, monospace;
+  --text-headline: clamp(2.6rem, 1.8rem + 4.7vw, 6rem);
+  --text-body: 1.125rem;
+  --text-label: 0.9rem;
+
+  /* Keeps lines under 65 characters: 1ch is the width of a "0", wider than the average letter. */
+  --measure: 44ch;
+}
+/* The nav moves to a row of its own. */
+@media (max-width: 1100px) {
+  :root { --header: 112px; }
+}
+@media (max-width: 800px) {
+  :root { --header: 120px; --columns: 4; --margin: 20px; }
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+/* No bounce past the ends of the page, which would show the light background above the hero. */
+html { scroll-behavior: smooth; overscroll-behavior-y: none; }
 body {
-  margin: 0 auto; max-width: 1200px; padding: 0 clamp(20px, 4vw, 48px);
+  margin: 0;
   background: var(--ground); color: var(--ink);
-  font: 17px/1.55 system-ui, sans-serif;
+  font: 400 var(--text-body)/1.5 var(--font);
 }
-::selection { background: var(--accent); color: #fff; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+/* The hero's background reaches the window's edges, so each band of the page sets its own margins. */
+header, main > section, footer { padding-inline: max(var(--margin), calc((100% - var(--page)) / 2 + var(--margin))); }
 h1, h2, h3, p, figure, ol { margin: 0; }
-h1, h2 { line-height: 1.05; letter-spacing: -0.025em; text-wrap: balance; }
-h1 { font-size: clamp(2.6rem, 5.6vw, 4.75rem); font-weight: 700; }
-h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); }
-h3 { font-size: 1.25rem; line-height: 1.3; }
+p, figcaption span { max-width: var(--measure); }
+h1, h2, h3 { font-size: inherit; font-weight: 700; }
+/* The only large text on the page. */
+/* The negative margin cancels the blank space built into the "M", so the letter itself sits on the column line. */
+h1 {
+  margin-left: -0.035em; font-size: var(--text-headline);
+  line-height: 1.05; letter-spacing: -0.03em; text-wrap: balance;
+}
 a { color: inherit; text-underline-offset: 0.25em; }
 
-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 20px 0; }
-.wordmark { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
-nav { display: flex; align-items: center; gap: 28px; }
-nav a { text-decoration: none; }
-nav a:not(.button):hover { text-decoration: underline; }
+header, figcaption, ol, .row, footer { display: grid; grid-template-columns: var(--tracks); column-gap: var(--gap); }
 
-.button {
-  display: inline-block; padding: 14px 28px; border-radius: 999px;
-  background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap;
-  transition: background 0.15s ease-out;
+/* Logo on columns 1-2, the four links together in the middle of 3-10, the button on 11-12. */
+header {
+  position: sticky; top: 0; z-index: 1; height: var(--header); align-content: center; align-items: center;
+  border-bottom: 1px solid transparent;
 }
-.button:hover { background: var(--accent-deep); }
-.button:focus-visible { border-radius: 999px; }
-.button.small { padding: 8px 18px; }
+/* A line under the header, once something has scrolled beneath it. */
+@supports (animation-timeline: scroll()) {
+  header { animation: edge linear both; animation-timeline: scroll(); animation-range: 0 24px; }
+}
+@keyframes edge { to { border-color: var(--line); } }
+.wordmark { grid-column: 1 / span 2; justify-self: start; display: flex; align-items: center; min-height: 44px; }
+.wordmark img { width: auto; height: 28px; }
+nav { grid-column: 3 / span 8; display: flex; justify-content: center; gap: var(--space-4); font: var(--font-nav); }
+nav a {
+  display: flex; align-items: center; gap: var(--space-2);
+  min-height: 44px; text-decoration: none; white-space: nowrap;
+}
+nav a:hover { text-decoration: underline; }
 
-.hero { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 5vw, 72px); align-items: center; padding: 12px 0 0; }
-.pitch p { margin: 24px 0 32px; max-width: 34ch; font-size: 1.25rem; line-height: 1.5; color: var(--soft); }
+/* Both hands are drawn at one scale, so M, a fist, is shorter than I. Each is centered on its label. */
+nav img { flex: none; width: auto; height: 38px; }
+nav img[src*='hand-m'] { height: 28px; }
+/* Hovering raises the hand into place from below. The shape itself never changes. */
+nav a:is(:hover, :focus-visible) img { animation: raise 0.35s cubic-bezier(0.2, 0.9, 0.3, 1); }
+@keyframes raise { from { transform: translateY(100%); clip-path: inset(0 0 100%); } to { transform: none; clip-path: inset(0); } }
+
+.try, .button {
+  display: inline-block; padding: 7px var(--space-3); border: 1px solid var(--ink);
+  color: var(--ink); font: var(--font-nav); text-decoration: none; white-space: nowrap;
+}
+.try:focus-visible, .button:focus-visible { border-radius: 0; }
+/* pixelHover.ts fills the canvas with --ink. The label turns dark wherever the fill is behind it. */
+.try { grid-column: 11 / -1; justify-self: end; position: relative; isolation: isolate; }
+.try canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.try span { position: relative; mix-blend-mode: difference; }
+.button { padding: 11px var(--space-4); background: var(--ink); color: var(--ground); font-weight: 500; }
+.button:hover { background: var(--ground); color: var(--ink); }
+
+/* The hero starts behind the header. Both have the same background, so at the top of the page they look like one. */
+.hero { margin-top: calc(-1 * var(--header)); padding-block: var(--header) var(--space-5); }
+/* The grid is centered on the page, with speckle under it. */
+.dark {
+  color: var(--ink);
+  background-color: var(--ground);
+  background-image:
+    linear-gradient(to right, var(--grid) 1px, transparent 1px), linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(to right, var(--grid-fine) 0.5px, transparent 0.5px), linear-gradient(var(--grid-fine) 0.5px, transparent 0.5px),
+    url('/landing/grain.png');
+  background-size: 40px 40px, 40px 40px, 10px 10px, 10px 10px, 256px 256px;
+  background-position: 50% 1px, 50% 1px, 50% 1px, 50% 1px, 0 0;
+}
+
+/* Headline, sentence, button, with clear space above and below. Mimi comes after them. */
+.pitch { padding: var(--space-6) 0; }
+.pitch p { margin: var(--space-4) 0; color: var(--soft); }
 
 /* The picture and the live avatar share one frame, so swapping them doesn't move her. */
-.view { position: relative; height: min(68vh, 620px); min-height: 380px; border-radius: 28px; overflow: hidden; background: var(--panel); }
+.view { position: relative; height: min(68vh, 620px); min-height: 380px; overflow: hidden; border-bottom: 1px solid var(--line); }
 /* Taller than the frame, to crop in on the signing space: above the head down to the waist. */
 .view > * { position: absolute; top: -12%; left: 0; width: 100%; height: 125%; transition: opacity 0.3s ease-out; }
 /* The avatar's framing depends only on height, so the picture is fitted by height too. */
@@ -54,37 +131,53 @@ nav a:not(.button):hover { text-decoration: underline; }
 .live .view canvas { opacity: 1; }
 .live .view img { opacity: 0; }
 figcaption {
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  min-height: 44px; margin-top: 12px; font-size: 0.9rem; line-height: 1.4; color: var(--soft);
+  align-items: start; margin-top: var(--space-3); font-size: var(--text-label); color: var(--soft);
 }
+figcaption span { grid-column: 1 / span 4; }
 #replay {
-  flex: none; padding: 8px 16px; border: 1px solid var(--accent); border-radius: 999px;
-  background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer;
+  grid-column: 11 / -1; justify-self: start; padding: 0; border: 0; background: none; color: var(--accent);
+  font: inherit; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer;
 }
-#replay:hover { background: var(--panel); }
+/* Keeps its place until the avatar is ready, so the page below does not jump. */
+#replay[hidden] { display: block; visibility: hidden; }
+#replay:hover { text-decoration-thickness: 2px; }
 
-main > section:not(.hero) { padding-top: clamp(72px, 10vw, 120px); scroll-margin-top: -32px; }
-ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 36px; padding: 0; list-style: none; }
-li p { margin-top: 8px; max-width: 38ch; color: var(--soft); }
-li .line { margin-top: 16px; font-size: 1.15rem; font-weight: 600; color: var(--accent); }
+main > section:not(.hero) { padding-top: var(--space-6); scroll-margin-top: calc(var(--header) - var(--space-5)); }
+.intro { margin-top: var(--space-2); color: var(--soft); }
+ol { row-gap: var(--space-5); margin-top: var(--space-5); padding: 0; list-style: none; }
+li { grid-column: span 4; }
+li p { margin-top: var(--space-2); color: var(--soft); }
+li .line { margin-top: var(--space-3); color: var(--ink); }
 
-#today { display: grid; grid-template-columns: 1fr 2fr; gap: 40px; }
-.notes p { max-width: 62ch; }
-.notes p + p { margin-top: 20px; }
+.row { row-gap: var(--space-3); }
+.row h2 { grid-column: 1 / span 4; }
+.notes, .row > p { grid-column: 5 / span 5; }
+.notes p + p { margin-top: var(--space-4); }
 
-footer {
-  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px;
-  margin-top: clamp(72px, 10vw, 120px); padding: 24px 0 32px; border-top: 1px solid var(--line);
+footer { row-gap: var(--space-2); margin-top: var(--space-6); padding-block: var(--space-4) var(--space-5); border-top: 1px solid var(--line); }
+footer a { grid-column: 1 / span 6; justify-self: start; }
+footer a + a { grid-column: 7 / -1; }
+
+@media (max-width: 1100px) {
+  nav { grid-area: 2 / 1 / auto / -1; }
+  .try { grid-column: -5 / -1; }
+  #replay { grid-column: 10 / -1; }
 }
-
 @media (max-width: 800px) {
-  .hero, ol, #today { grid-template-columns: 1fr; }
-  #today { gap: 20px; }
-  nav { gap: 16px; }
-  nav a:not(.button) { display: none; }
+  .pitch { padding: var(--space-5) 0; }
+  header { row-gap: var(--space-2); }
+  /* One column each, with the hand above its label. */
+  nav { display: grid; grid-template-columns: subgrid; font-size: 0.75rem; }
+  nav a { flex-direction: column; justify-content: end; gap: var(--space-1); }
+  nav img { height: 30px; }
+  nav img[src*='hand-m'] { height: 22px; }
+  .try { grid-column: 3 / -1; }
+  figcaption { row-gap: var(--space-2); }
+  figcaption span, #replay, .row h2, .notes, .row > p, footer a, footer a + a { grid-column: 1 / -1; }
   .view { height: 52vh; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .button, .view > * { transition: none; }
+  .view > * { transition: none; }
+  nav a:is(:hover, :focus-visible) img { animation: none; }
 }
