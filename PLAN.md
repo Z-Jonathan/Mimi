@@ -16,7 +16,7 @@ The avatar signs the **reply**, never the user's own message. For example:
 
 - **Part 3 (sign the reply):** built, milestones 1–8. No clip has been reviewed by a fluent signer yet, so every sign is still `reviewed: false`.
 - **Part 2 (write the reply):** built, milestones 9–10. See Open questions for what is still undecided.
-- **Part 1 (read the user's signing):** current focus, milestones 11–16. The camera and hand tracking are built and checked on a real webcam (milestone 11). The page shows the letter being signed (milestone 12), but this hasn't been tested with people yet, and R and U can't be read (see Findings). Letters held still go into the message box (milestone 13), checked with sample landmarks but not yet with a person signing. J and Z are read from the fingertip's path (milestone 14), checked only with made-up paths and the avatar's own unreviewed J and Z.
+- **Part 1 (read the user's signing):** current focus, fingerspelling only (milestones 11–14). **Whole signs (milestones 15–16) are on hold** until fingerspelling works well with real people. The camera and hand tracking are built and checked on a real webcam (milestone 11). The page shows the letter being signed (milestone 12), but this hasn't been tested with people yet, and R and U can't be read (see Findings). Letters held still go into the message box (milestone 13), checked with sample landmarks but not yet with a person signing. J and Z are read from the fingertip's path (milestone 14), checked only with made-up paths and the avatar's own unreviewed J and Z.
 
 ## Pipeline
 
@@ -295,15 +295,24 @@ A direction, not yet a spec. Milestone 15 settles the details before any code is
 - Fingerspelling keeps working for names and unknown signs.
 - The first version reads one sign at a time, with a pause between signs. Continuous signing is a much harder problem, and is left for later.
 
-Datasets found so far (checked 2026-12-27; none is approved yet):
+### Dataset options (checked 2026-12-29; none is approved or downloaded)
 
-| Dataset | What's in it | License |
-|---|---|---|
-| PopSign ASL v1.0 | 250 signs, 47 signers, about 200K videos, 1.1 TB | CC BY 4.0. Its authors say it isn't suited to continuous signing or to sign → English translation |
-| Google Isolated Sign Language Recognition (Kaggle) | 250 signs, 21 Deaf signers, about 94K sequences. Already MediaPipe landmarks | Not confirmed. Read the Kaggle rules first |
-| ASL Citizen (Microsoft) | About 2,700 signs, 84K videos | Non-commercial research only, no redistribution |
+| Option | What's in it | Size | Terms | Our 24 signs |
+|---|---|---|---|---|
+| **A. Google Isolated Sign Language Recognition** ([Kaggle](https://www.kaggle.com/competitions/asl-signs/rules)) | 250 signs, about 94K sequences, already MediaPipe Holistic landmarks (hands, body, face). Signer IDs included | 56 GB | Any purpose, including commercial, with credit (CC BY 4.0). **The data may not be passed on**, not even converted samples. Needs a Kaggle account that accepts the rules | 14 (same signs as C, see below) |
+| **B. Its rerun test set** ([Kaggle](https://www.kaggle.com/datasets/sohier/461054610546105/)) | About 39K labelled sequences of the same signs, same form | 20 GB | CC0, so it may be redistributed. Linked from A's official data page | 14 |
+| **C. PopSign ASL v1.0** ([Georgia Tech](https://signdata.cc.gatech.edu/view/datasets/popsign_v1_0/index.html)) | 250 signs, 47 signers, about 200K videos, split by signer | 1.1 TB; about 57 GB for our 14 signs | CC BY 4.0, open download, may be redistributed. Shows faces | 14 |
+| **D. ASL Citizen** ([Microsoft](https://www.microsoft.com/en-us/research/project/asl-citizen/dataset-license/)) | About 2,700 signs, 84K videos, split by signer | Not checked | Non-commercial research only, no redistribution, personal data destroyed afterwards. Whether trained weights may be shared isn't stated | Not checked |
+| **E. Sem-Lex** ([GitHub](https://github.com/leekezar/SemLex)) | 3,149 signs, 91K videos, 41 deaf signers, aligned with ASL-LEX | Not checked | CC BY-NC-SA 4.0 according to its paper and a catalogue. Its own terms form wasn't read | Not checked |
 
-The Kaggle set looks like the best start if its license allows it: it is much smaller to handle and already in landmark form.
+- **The signs are the main problem with A, B and C.** The words come from a children's vocabulary list. Their labels cover DRINK, HAPPY, HELLO, MOTHER (`mom`), MY (`minemy`), NOT, PLEASE, SEE, TOMORROW, WATER, WHERE, WHO, WHY and YES. They don't have COFFEE, HELP, IX-1, KNOW, NAME, SORRY, UNDERSTAND, WANT, YOU or YOUR, so `YOU WANT COFFEE` can't be read from them. The list was read from PopSign's file listing. That A and B use the same list still has to be confirmed from their label file.
+- **Labels are English words, not glosses.** Each needs a gloss, checked by a signer. `minemy` may cover more than one sign. PopSign's authors also kept only one variant of each sign in the main set.
+- **PopSign's authors say it isn't suited to sign → English translation or continuous signing.** We would only recognize single signs and leave translation to the LLM, but this limits what we can promise.
+- **What accuracy to expect:** the competition's winner scored 89% over the 250 signs, and PopSign's own baseline 84% on signers it hadn't seen. Whether the competition's test signers were all new isn't confirmed. Our own number has to come from held-out signers.
+- **A trained model already exists.** The winner's code is [MIT](https://github.com/hoyso48/Google---Isolated-Sign-Language-Recognition-1st-place-solution), and a [copy of the model](https://huggingface.co/sign/kaggle-asl-signs-1st-place) (11 MB, TensorFlow Lite) is also marked MIT. It uses the hands, lips, eyes and nose, so the page would need body and face landmarks as well. Running it needs a new dependency or a port to TypeScript.
+- **Facial grammar isn't in any of these.** They are single signs, so questions and negation still have to be asked of the user.
+
+**Proposed:** train on A and test on B, with signers kept apart. A's rules allow use in the app; reading them, trained weights aren't "Competition Data", but that is our reading and not legal advice. Before training, try the winner's model on a webcam to see whether 250-sign recognition is good enough here. For the ten missing signs, either record our own with signers who agree to it, or keep fingerspelling and typing them. D and E would only do if the app stays non-commercial.
 
 ## Message → reply (LLM)
 
@@ -417,11 +426,12 @@ The Kaggle set looks like the best start if its license allows it: it is much sm
     - Recognize them from the path of the fingertip over time (J starts from the I handshape), as specified above.
     - Built. JAZZ was spelled in the page with the avatar's finger joints in place of the hand tracker's output. That motion is ours and unreviewed, so it shows that the code works, not that people's J and Z are read.
     - Still to do: test with signers on a real webcam, set the limits, and record the accuracy here.
-15. **Whole signs: data and model.**
+15. **Whole signs: data and model.** *On hold since 2026-12-29.*
+    - To pick this up again: start from "Dataset options" above. No dataset is approved or downloaded. Still to decide: whether the app may ever be commercial, how to cover the ten signs the data lacks, and whether to try the competition winner's model first.
     - Choose the dataset, sign list and model, and write the spec and formats here. Get the project owner's approval, then record the license **before** downloading.
     - Start with a small set of signs, including the 24 the avatar knows where the data has them.
     - Train offline in `tools/`, and test on signers who weren't in the training data.
-16. **Whole signs in the app.**
+16. **Whole signs in the app.** *On hold, after milestone 15.*
     - Signs → gloss → English → message box, mixed with fingerspelling.
 
 **First demo (end of milestone 5):** type `HELLO MY NAME fs:JOHN` and the avatar signs it.
