@@ -6,10 +6,15 @@
   --line: #dadce8;
   /* Only for the main button, active states (focus, selected, pressed, checked) and one small detail per page. */
   --accent: #2c43c8;
+  /* The fingerspelling hand (src/hand/handView.ts), always on a dark ground: its fingers, its thumb, and the edges between them. */
+  --hand: #f6eee3;
+  --hand-thumb: #e8a07c;
+  --hand-edge: #0d0d0d;
   accent-color: var(--accent);
   color-scheme: light;
 }
-/* The landing page's header and hero. Black and white only, so the accent is white too. */
+/* The landing page's header and hero. Black and white only, so the accent is white too.
+   The one warm color is the hand's, which also marks the letter it is spelling. */
 .dark {
   --ground: #0d0d0d;
   --ink: #f5f5f5;

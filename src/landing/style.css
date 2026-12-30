@@ -25,7 +25,7 @@
   --font: system-ui, sans-serif;
   /* For the nav and the buttons. */
   --font-nav: 400 1rem/1.5 'Paper Mono', ui-monospace, Menlo, monospace;
-  --text-headline: clamp(2.6rem, 1.8rem + 4.7vw, 6rem);
+  --text-headline: clamp(2.25rem, 0.75rem + 5.2vw, 5.5rem);
   --text-body: 1.125rem;
   --text-label: 0.9rem;
 
@@ -50,8 +50,9 @@ body {
 }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 /* The hero's background reaches the window's edges, so each band of the page sets its own margins. */
-header, main > section, footer { padding-inline: max(var(--margin), calc((100% - var(--page)) / 2 + var(--margin))); }
+header, main section, footer { padding-inline: max(var(--margin), calc((100% - var(--page)) / 2 + var(--margin))); }
 h1, h2, h3, p, figure, ol { margin: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 p, figcaption span { max-width: var(--measure); }
 h1, h2, h3 { font-size: inherit; font-weight: 700; }
 /* The only large text on the page. */
@@ -62,7 +63,7 @@ h1 {
 }
 a { color: inherit; text-underline-offset: 0.25em; }
 
-header, figcaption, ol, .row, footer { display: grid; grid-template-columns: var(--tracks); column-gap: var(--gap); }
+header, .hero, figcaption, ol, .row, footer { display: grid; grid-template-columns: var(--tracks); column-gap: var(--gap); }
 
 /* Logo on columns 1-2, the four links together in the middle of 3-10, the button on 11-12. */
 header {
@@ -102,8 +103,8 @@ nav a:is(:hover, :focus-visible) img { animation: raise 0.35s cubic-bezier(0.2, 
 .button { padding: 11px var(--space-4); background: var(--ink); color: var(--ground); font-weight: 500; }
 .button:hover { background: var(--ground); color: var(--ink); }
 
-/* The hero starts behind the header. Both have the same background, so at the top of the page they look like one. */
-.hero { margin-top: calc(-1 * var(--header)); padding-block: var(--header) var(--space-5); }
+/* The dark band starts behind the header. Both have the same background, so at the top of the page they look like one. */
+main > .dark { margin-top: calc(-1 * var(--header)); padding-bottom: var(--space-5); }
 /* The grid is centered on the page, with speckle under it. */
 .dark {
   color: var(--ink);
@@ -116,9 +117,51 @@ nav a:is(:hover, :focus-visible) img { animation: raise 0.35s cubic-bezier(0.2, 
   background-position: 50% 1px, 50% 1px, 50% 1px, 50% 1px, 0 0;
 }
 
-/* Headline, sentence, button, with clear space above and below. Mimi comes after them. */
-.pitch { padding: var(--space-6) 0; }
-.pitch p { margin: var(--space-4) 0; color: var(--soft); }
+/* Words and form on columns 1-6, the hand on 7-12. The first and last rows share the spare height, so the words sit in the middle. */
+.hero {
+  position: relative; align-items: start; min-height: min(100svh, 920px); padding-block: var(--header) var(--space-4);
+  grid-template-rows: 1fr repeat(4, auto) 1fr;
+}
+.hero > * { grid-column: 1 / span 6; }
+.hero h1 { grid-row: 2; }
+.pitch { grid-row: 3; margin-top: var(--space-4); color: var(--soft); }
+#name-form { grid-row: 4; margin-top: var(--space-5); }
+.hero .button { grid-row: 5; justify-self: start; margin-top: var(--space-3); }
+.hand { grid-column: 7 / -1; grid-row: 1 / -1; align-self: center; min-width: 0; text-align: center; }
+
+#hand-canvas { display: block; width: 100%; height: min(62svh, 580px); pointer-events: none; }
+.beside { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); min-height: 92px; }
+/* Sixteen letters and a few gaps fit on one line, also on a phone. */
+#word {
+  display: flex; max-width: none; color: var(--soft);
+  font: 500 clamp(1.25rem, 0.9rem + 1.6vw, 2rem)/1.4 'Paper Mono', ui-monospace, Menlo, monospace;
+}
+#word span { padding-inline: 0.08em; border-bottom: 3px solid transparent; }
+#word .gap { width: 0.6em; }
+#word .now { color: var(--hand-thumb); border-color: currentColor; }
+#word[data-state='done'] { color: var(--ink); }
+.draft { max-width: none; font-size: var(--text-label); color: var(--soft); }
+.text-button {
+  padding: 0; border: 0; background: none; color: var(--accent);
+  font: inherit; font-size: var(--text-label); text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer;
+}
+.text-button:hover { text-decoration-thickness: 2px; }
+#playback { min-height: 32px; padding-inline: var(--space-3); }
+
+#name-form label { display: block; margin-bottom: var(--space-2); font-weight: 600; }
+.field { display: flex; max-width: 440px; }
+.field input {
+  flex: 1; min-width: 0; padding: 11px var(--space-3); border: 1px solid var(--soft); border-right: 0; border-radius: 0;
+  background: var(--ground); color: var(--ink); font: inherit;
+}
+.field button {
+  padding: 11px var(--space-4); border: 1px solid var(--ink); background: var(--ground); color: var(--ink);
+  font: var(--font-nav); white-space: nowrap; cursor: pointer;
+}
+.field button:hover { background: var(--ink); color: var(--ground); }
+.field :focus-visible { z-index: 1; border-radius: 0; }
+/* Keeps a line free, so a message doesn't move the page. */
+#name-problem { min-height: 1.5em; margin-top: var(--space-2); font-size: var(--text-label); }
 
 /* The picture and the live avatar share one frame, so swapping them doesn't move her. */
 .view { position: relative; height: min(68vh, 620px); min-height: 380px; overflow: hidden; border-bottom: 1px solid var(--line); }
@@ -134,15 +177,12 @@ figcaption {
   align-items: start; margin-top: var(--space-3); font-size: var(--text-label); color: var(--soft);
 }
 figcaption span { grid-column: 1 / span 4; }
-#replay {
-  grid-column: 11 / -1; justify-self: start; padding: 0; border: 0; background: none; color: var(--accent);
-  font: inherit; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer;
-}
+#replay { grid-column: 11 / -1; justify-self: start; }
 /* Keeps its place until the avatar is ready, so the page below does not jump. */
 #replay[hidden] { display: block; visibility: hidden; }
-#replay:hover { text-decoration-thickness: 2px; }
 
-main > section:not(.hero) { padding-top: var(--space-6); scroll-margin-top: calc(var(--header) - var(--space-5)); }
+#mimi { margin-top: var(--space-4); }
+main section:not(.hero) { padding-top: var(--space-6); scroll-margin-top: calc(var(--header) - var(--space-5)); }
 .intro { margin-top: var(--space-2); color: var(--soft); }
 ol { row-gap: var(--space-5); margin-top: var(--space-5); padding: 0; list-style: none; }
 li { grid-column: span 4; }
@@ -164,7 +204,18 @@ footer a + a { grid-column: 7 / -1; }
   #replay { grid-column: 10 / -1; }
 }
 @media (max-width: 800px) {
-  .pitch { padding: var(--space-5) 0; }
+  /* Headline, hand, form, then the rest, so that the hand and the form are both on the first screen. */
+  .hero { min-height: 0; padding-bottom: var(--space-4); grid-template-rows: none; }
+  .hero > :is(h1, .pitch, .hand, #name-form, .button) { grid-column: 1 / -1; grid-row: auto; }
+  .hero h1 { margin-top: var(--space-2); }
+  .hand { order: 1; justify-self: stretch; }
+  #name-form { order: 2; margin-top: var(--space-3); }
+  .pitch { order: 3; margin-top: var(--space-2); }
+  .hero .button { order: 4; }
+  #hand-canvas { height: clamp(180px, 34svh, 320px); }
+  .beside { min-height: 64px; gap: 0; }
+  .draft { font-size: 0.8rem; }
+  .field { max-width: none; }
   header { row-gap: var(--space-2); }
   /* One column each, with the hand above its label. */
   nav { display: grid; grid-template-columns: subgrid; font-size: 0.75rem; }

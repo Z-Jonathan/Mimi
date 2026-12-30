@@ -23,23 +23,46 @@
     </header>
 
     <main>
-      <section class="hero dark">
-        <div class="pitch">
+      <div class="dark">
+        <section class="hero">
           <h1>Mimi answers you in ASL.</h1>
-          <p>Mimi is a 3D avatar that replies in American Sign Language.</p>
-          <a class="button" href="/app.html">Try Mimi</a>
-        </div>
-        <figure id="mimi">
-          <div class="view">
-            <img src="/landing/mimi.webp" width="960" height="1080" alt="Mimi, a 3D avatar with short brown hair, raising one hand to the forehead" />
-            <canvas id="mimi-canvas" aria-hidden="true"></canvas>
+          <p class="pitch">Mimi is a 3D avatar that replies in American Sign Language.</p>
+          <div class="hand">
+            <p class="sr-only">A hand spells HELLO in the ASL alphabet, then any name you type.</p>
+            <canvas id="hand-canvas" aria-hidden="true"></canvas>
+            <div class="beside">
+              <p id="word" aria-hidden="true"></p>
+              <button id="playback" class="text-button" type="button" hidden></button>
+            </div>
+            <p id="spelled" class="sr-only" role="status"></p>
+            <p class="draft">Draft handshapes, not yet checked by a fluent signer.</p>
           </div>
-          <figcaption>
-            <span>Mimi signing HELLO. Draft sign, not yet checked by a fluent signer.</span>
-            <button id="replay" type="button" hidden>Sign it again</button>
-          </figcaption>
-        </figure>
-      </section>
+          <!-- The input has no name attribute, so what is typed can never end up in the address bar. -->
+          <form id="name-form" novalidate>
+            <label for="name">Type your name</label>
+            <div class="field">
+              <input id="name" type="text" autocomplete="given-name" autocapitalize="words" spellcheck="false" aria-describedby="name-problem" />
+              <button type="submit">Spell it</button>
+            </div>
+            <p id="name-problem" role="alert"></p>
+          </form>
+          <a class="button" href="/app.html">Try Mimi</a>
+        </section>
+
+        <section class="meet">
+          <h2>Meet Mimi</h2>
+          <figure id="mimi">
+            <div class="view">
+              <img src="/landing/mimi.webp" width="960" height="1080" loading="lazy" alt="Mimi, a 3D avatar with short brown hair, raising one hand to the forehead" />
+              <canvas id="mimi-canvas" aria-hidden="true"></canvas>
+            </div>
+            <figcaption>
+              <span>Mimi signing HELLO. Draft sign, not yet checked by a fluent signer.</span>
+              <button id="replay" class="text-button" type="button" hidden>Sign it again</button>
+            </figcaption>
+          </figure>
+        </section>
+      </div>
 
       <section id="how">
         <h2>How it works</h2>
