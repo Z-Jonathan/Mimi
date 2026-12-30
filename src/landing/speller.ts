@@ -50,6 +50,13 @@ export function startSpeller(hero: HTMLElement): void {
   });
   button.addEventListener('click', () => hand?.toggle());
 
+  /** Without the 3D hand there is nothing to spell with, so a picture and a note take its place. */
+  function showPicture(instead: boolean): void {
+    hero.classList.toggle('no-hand', instead);
+    $('#hand-picture').hidden = !instead;
+    $('#no-hand').hidden = !instead;
+  }
+
   showWord(next);
   import('./handHero')
     .then(({ startHandHero }) =>
@@ -65,11 +72,19 @@ export function startSpeller(hero: HTMLElement): void {
         onLetter(index) {
           [...word.children].forEach((letter, i) => letter.classList.toggle('now', i === index));
         },
+        onLost: showPicture,
       }),
     )
     .then((started) => {
       hand = started;
       hand.play(next);
+      // A page kept for the Back button keeps its hand as well.
+      window.addEventListener('pagehide', (event) => {
+        if (!event.persisted) started.dispose();
+      });
     })
-    .catch((err: unknown) => console.error('The 3D hand could not start.', err));
+    .catch((err: unknown) => {
+      console.error('The 3D hand could not start; showing a picture instead.', err);
+      showPicture(true);
+    });
 }

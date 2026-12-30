@@ -130,6 +130,9 @@ main > .dark { margin-top: calc(-1 * var(--header)); padding-bottom: var(--space
 .hand { grid-column: 7 / -1; grid-row: 1 / -1; align-self: center; min-width: 0; text-align: center; }
 
 #hand-canvas { display: block; width: 100%; height: min(62svh, 580px); pointer-events: none; }
+#hand-picture { display: block; width: 100%; height: min(62svh, 580px); object-fit: contain; }
+#hand-picture[hidden], .no-hand :is(#hand-canvas, #hand-text, .beside, .draft, #name-form) { display: none; }
+#no-hand { margin-inline: auto; color: var(--soft); }
 .beside { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); min-height: 92px; }
 /* Sixteen letters and a few gaps fit on one line, also on a phone. */
 #word {
@@ -212,7 +215,7 @@ footer a + a { grid-column: 7 / -1; }
   #name-form { order: 2; margin-top: var(--space-3); }
   .pitch { order: 3; margin-top: var(--space-2); }
   .hero .button { order: 4; }
-  #hand-canvas { height: clamp(180px, 34svh, 320px); }
+  #hand-canvas, #hand-picture { height: clamp(180px, 34svh, 320px); }
   .beside { min-height: 64px; gap: 0; }
   .draft { font-size: 0.8rem; }
   .field { max-width: none; }
@@ -226,6 +229,15 @@ footer a + a { grid-column: 7 / -1; }
   figcaption { row-gap: var(--space-2); }
   figcaption span, #replay, .row h2, .notes, .row > p, footer a, footer a + a { grid-column: 1 / -1; }
   .view { height: 52vh; }
+}
+/* A phone held sideways: smaller words, so that the form fits on the screen beside the hand. */
+@media (min-width: 801px) and (max-height: 500px) {
+  .hero { min-height: 0; }
+  .hero h1 { font-size: 2rem; }
+  .hero .pitch { margin-top: var(--space-2); }
+  #name-form { margin-top: var(--space-3); }
+  .hand { align-self: start; }
+  .hand #hand-canvas, .hand #hand-picture { height: 48svh; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

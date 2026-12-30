@@ -29,6 +29,12 @@ export function alongPath(pose: HandPose, path: LetterPath): (t: number) => Rota
   };
 }
 
+/** The line the fingertip draws, from the origin. For showing it as an arrow. */
+export function drawnPath({ keys, corners }: LetterPath): Vector3[] {
+  const points = [new Vector3(), ...keys.map(({ tip }) => new Vector3(...tip))];
+  return corners ? points : new CatmullRomCurve3(points).getPoints(24);
+}
+
 /** The point `u` (0–1) of the way from corner `i` to the next. */
 function drawnLine(corners: Vector3[], straight: boolean): (i: number, u: number) => Vector3 {
   if (straight) return (i, u) => corners[i]!.clone().lerp(corners[i + 1]!, u);

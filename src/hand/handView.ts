@@ -5,6 +5,8 @@ import {
   BufferGeometry,
   CanvasTexture,
   Color,
+  ConeGeometry,
+  CurvePath,
   DirectionalLight,
   DoubleSide,
   Fog,
@@ -12,6 +14,7 @@ import {
   InstancedMesh,
   LatheGeometry,
   MathUtils,
+  LineCurve3,
   type Material,
   Matrix4,
   Mesh,
@@ -22,6 +25,7 @@ import {
   PointsMaterial,
   Scene,
   SphereGeometry,
+  TubeGeometry,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -92,6 +96,9 @@ function dotTexture(): CanvasTexture {
   return new CanvasTexture(canvas);
 }
 
+/** The arrow that shows how J and Z move, for people who asked for less motion. In palm lengths. */
+const ARROW = { radius: 0.022, edge: 0.02, head: 0.2, headRadius: 0.085 };
+
 const easeOut = (t: number): number => 1 - (1 - t) ** 3;
 const clamp01 = (t: number): number => Math.min(Math.max(t, 0), 1);
 
@@ -129,6 +136,10 @@ export class HandView {
   private readonly edgeMaterial = new MeshBasicMaterial({ color: this.colors.edge, side: BackSide, fog: false });
   private readonly dot = dotTexture();
   private readonly glow: Points<BufferGeometry, PointsMaterial>;
+  private readonly arrow = new Group();
+  /** Transparent only so that three.js draws them after the hand. */
+  private readonly arrowEdge = new MeshBasicMaterial({ color: this.colors.edge, transparent: true, depthTest: false, fog: false });
+  private readonly arrowFill = new MeshBasicMaterial({ color: this.colors.thumb, transparent: true, depthTest: false, fog: false });
   private points: Vector3[] = [];
   private dust: { cloud: Points<BufferGeometry, PointsMaterial>; grains: Grain[]; jointStarts: Vector3[] } | null = null;
 
@@ -172,7 +183,7 @@ export class HandView {
     this.palm.frustumCulled = false;
     this.glow = this.cloud(POINT_COUNT, GLOW.size, GLOW.opacity);
     this.glow.renderOrder = -1;
-    this.scene.add(this.glow, this.jointEdges, this.joints, this.palm);
+    this.scene.add(this.glow, this.jointEdges, this.joints, this.palm, this.arrow);
 
     this.resetCamera();
     this.resize();
@@ -228,6 +239,27 @@ export class HandView {
       dust.cloud.geometry.dispose();
       dust.cloud.material.dispose();
       this.dust = null;
+    }
+  }
+
+  /** Draws an arrow along `line` over the hand, or removes it. */
+  showArrow(line: readonly Vector3[] | null): void {
+    for (const part of this.arrow.children as Mesh[]) part.geometry.dispose();
+    this.arrow.clear();
+    if (!line) return;
+    const end = line.at(-1)!;
+    const direction = end.clone().sub(line.at(-2)!).normalize();
+    // Straight pieces, so that Z keeps its corners.
+    const path = new CurvePath<Vector3>();
+    for (let i = 1; i < line.length; i++) path.add(new LineCurve3(line[i - 1]!, line[i]!));
+    // The dark edge first. Both are drawn over the hand, so no finger hides the path.
+    for (const [material, extra] of [[this.arrowEdge, ARROW.edge], [this.arrowFill, 0]] as const) {
+      const shaft = new Mesh(new TubeGeometry(path, 96, ARROW.radius + extra, 10), material);
+      const head = new Mesh(new ConeGeometry(ARROW.headRadius + 1.6 * extra, ARROW.head + 3 * extra, 20), material);
+      head.quaternion.setFromUnitVectors(UP, direction);
+      head.position.copy(end).addScaledVector(direction, ARROW.head / 2);
+      shaft.renderOrder = head.renderOrder = extra > 0 ? 1 : 2;
+      this.arrow.add(shaft, head);
     }
   }
 
@@ -295,6 +327,7 @@ export class HandView {
       object.geometry.dispose();
       (object.material as Material).dispose();
     });
+    for (const material of [this.arrowEdge, this.arrowFill]) material.dispose();
     this.dot.dispose();
     this.joints.dispose();
     this.jointEdges.dispose();

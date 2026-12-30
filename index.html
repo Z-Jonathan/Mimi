@@ -28,8 +28,10 @@
           <h1>Mimi answers you in ASL.</h1>
           <p class="pitch">Mimi is a 3D avatar that replies in American Sign Language.</p>
           <div class="hand">
-            <p class="sr-only">A hand spells HELLO in the ASL alphabet, then any name you type.</p>
+            <p id="hand-text" class="sr-only">A hand spells HELLO in the ASL alphabet, then any name you type.</p>
             <canvas id="hand-canvas" aria-hidden="true"></canvas>
+            <img id="hand-picture" src="/landing/hand.webp" width="800" height="800" loading="lazy" hidden alt="A right hand drawn as joints and bones, with its palm to you" />
+            <p id="no-hand" role="status" hidden>This browser can’t show the 3D hand that spells names.</p>
             <div class="beside">
               <p id="word" aria-hidden="true"></p>
               <button id="playback" class="text-button" type="button" hidden></button>

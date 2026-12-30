@@ -190,6 +190,15 @@ This file connects the avatar-independent formats to one specific model. Swappin
 - If a tag or ARKit name used in a timeline has no mapping, the app logs a visible warning. It never silently drops it.
 - Head movement is **not** in this file. It is bone rotation and works the same on every avatar (see Facial grammar).
 
+### Landing page hand: letter poses
+
+`src/hand/letters.ts`, all 26 letters. This is separate from the pipeline: the avatar doesn't use it, and it doesn't read the avatar's clips.
+
+- **Pose:** joint angles in degrees (three bends and a spread per finger, five angles for the thumb), the wrist's twist, pitch and tilt, and the wrist's position in palm lengths. They are turned into quaternions, and the 21 points (MediaPipe's order) are worked out from fixed bone lengths.
+- **View:** a right hand, seen by someone facing the signer. All zero is fingers up, palm to the viewer.
+- **J and Z** also have a `path`: where the fingertip goes and how the wrist turns on the way.
+- **`reviewed`** starts as `false`. Only a fluent signer's approval changes it. The export of `hand-review.html` always says `false`.
+
 ## Avatar requirements
 
 - **All 15 finger bones per hand are required.** These are `thumbMetacarpal/Proximal/Distal`, plus `Proximal/Intermediate/Distal` for index, middle, ring and little. A model missing any of them fails to load with an error.
@@ -433,6 +442,13 @@ A direction, not yet a spec. Milestone 15 settles the details before any code is
     - Train offline in `tools/`, and test on signers who weren't in the training data.
 16. **Whole signs in the app.** *On hold, after milestone 15.*
     - Signs → gloss → English → message box, mixed with fingerspelling.
+17. **Fingerspelling hand on the landing page.**
+    - A 3D hand spells HELLO, then any name of up to 16 letters. Accents are dropped, spaces and hyphens are short pauses, apostrophes are ignored, and anything else gets a message. The name never leaves the page.
+    - Timing is provisional: 0.6 s per letter and 0.25 s between letters. A repeated letter slides to the side, and J and Z are drawn again.
+    - With reduced motion, the hand steps between still letters, and an arrow shows the path of J and Z.
+    - `hand-review.html` shows and edits the poses under `npm run dev`. It is not built.
+    - Built. The camera's own readers recognize 18 of the 24 still letters, and J and Z. They don't read N, P, Q, S, T and U. This only catches badly wrong shapes.
+    - Still to do: review by a fluent signer, and a test on real phones.
 
 **First demo (end of milestone 5):** type `HELLO MY NAME fs:JOHN` and the avatar signs it.
 
@@ -496,8 +512,9 @@ For the avatar's motion (part 3). Part 1's sources are in the two "Signing → m
 - **IX-3 (he, she, it, they):** 3D-LEX has no recording of it. Its THERE points only about 11° away from its YOU, so it would read as "you". Until there is a source, a reply that needs `IX-3` is refused with an error. A signer should also say where IX-3 should point when the person isn't present.
 - **NO:** 3D-LEX's `no` recording (both hands over the mouth) doesn't look like the sign NO, so it isn't imported. A signer should say what it is.
 - **TOMORROW:** 3D-LEX's recording has the middle finger straight and the little finger loose. The importer curls both towards their neighbours (`curl` in `signs_3dlex.json`). A signer should check the handshape.
+- **The landing page's handshapes:** a signer should check all 26, and first P and Q (how far the hand tips down), M, N, T and S (where the thumb is), G and H (seen from the back of the hand), and how J and a doubled letter move.
 - **Fingerspelling speed:** what default letters-per-second rate, to be set with a signer. Provisional: 2.
-- **Names with accents or punctuation** (José, O'Brien): how should they be fingerspelled? They are refused for now.
+- **Names with accents or punctuation** (José, O'Brien): how should they be fingerspelled? The app refuses them for now. The landing page drops accents and apostrophes, provisionally.
 
 ## Later
 
