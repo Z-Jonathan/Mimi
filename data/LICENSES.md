@@ -19,7 +19,7 @@ For each one: name, source, license, whether it may be redistributed, and where 
   - Redistribution: allowed
   - Attribution: not required
 - **Redistribution allowed:** yes. The `.vrm` is still git-ignored for now (`public/avatars/*.vrm`).
-- **Files:** `public/avatars/AvatarSample_A.vrm` (not committed), `public/avatars/AvatarSample_A.face.json` (our own work).
+- **Files:** `public/avatars/AvatarSample_A.vrm` (not committed), `public/avatars/AvatarSample_A.face.json` (our own work), `public/landing/mimi.webp` (a picture of the avatar, for the landing page).
 
 ## Datasets
 
@@ -56,6 +56,43 @@ For each one: name, source, license, whether it may be redistributed, and where 
 - **Redistribution allowed:** yes, with the copyright and license notice.
 - **Changes we make:** weights converted to JSON, with the input normalization folded into the first layer. The landmark preparation is ported to TypeScript.
 - **Files:** `src/recognize/letterModel.json` (weights) and `src/recognize/letterSamples.json` (sample rows for tests), both written by `tools/export_letter_model.py` with the license text inside, and the ported code in `src/recognize/letterClassifier.ts`. The clone is in `data/raw/asl-detection/` (not committed).
+
+## Drawings
+
+### Fingerspelling chart
+
+- **Author:** unknown. The file only says it was made with Serif DrawPlus.
+- **Source:** supplied by the project owner on 2026-12-30 as `signs.svg`. Where it came from is still to be filled in.
+- **License:** unknown. **Settle this before the landing page is published.**
+- **Redistribution allowed:** unknown
+- **Changes we make:** the letters M and I cut out, with a light shape behind the lines (`tools/cut_nav_hands.py`).
+- **Files:** `public/landing/signs.svg`, `public/landing/hand-m.svg` and `hand-i.svg`
+
+## Fonts
+
+### Paper Mono
+
+- **Authors:** The Paper Mono Project Authors (Paper Design), based on Geist Mono by Vercel and basement.studio
+- **Source:** https://github.com/paper-design/paper-mono, `fonts/webfonts/PaperMono[wght].woff2`
+- **License:** SIL Open Font License 1.1 (checked 2026-12-30)
+- **Redistribution allowed:** yes, with the copyright and license notice, but the font may not be sold on its own.
+- **Files:** `public/fonts/PaperMono.woff2`, unchanged, and its license, `public/fonts/PaperMono-OFL.txt`.
+
+### Oxanium
+
+- **Authors:** The Oxanium Project Authors (https://github.com/sevmeyer/oxanium), copyright 2019
+- **Source:** Google Fonts, `Oxanium:wght@200..800`, v21, the Latin subset
+- **License:** SIL Open Font License 1.1 (checked 2026-12-30)
+- **Redistribution allowed:** yes, with the copyright and license notice, but the font may not be sold on its own.
+- **Files:** `public/fonts/Oxanium.woff2`, unchanged, and its license, `public/fonts/Oxanium-OFL.txt`.
+
+### Inter
+
+- **Authors:** The Inter Project Authors (https://github.com/rsms/inter), copyright 2020
+- **Source:** Google Fonts, `Inter:wght@100..900`, v21, the Latin subset
+- **License:** SIL Open Font License 1.1 (checked 2026-12-30)
+- **Redistribution allowed:** yes, with the copyright and license notice, but the font may not be sold on its own.
+- **Files:** `public/fonts/Inter.woff2`, unchanged, and its license, `public/fonts/Inter-OFL.txt`.
 
 ## Body models
 

@@ -14,7 +14,7 @@ export interface HandTracker {
 
 /**
  * Loads MediaPipe. It would also send usage metrics to Google; the
- * Content-Security-Policy in index.html blocks that.
+ * Content-Security-Policy in app.html blocks that.
  */
 export async function loadHandTracker(): Promise<HandTracker> {
   const landmarker = await HandLandmarker.createFromOptions(

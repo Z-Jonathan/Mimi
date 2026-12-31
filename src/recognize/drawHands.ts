@@ -9,7 +9,13 @@ const BONES: readonly (readonly [number, number])[] = [
   [13, 17], [0, 17], [17, 18], [18, 19], [19, 20], // little
 ];
 
-const COLORS: Record<Side, string> = { right: '#5ad1ff', left: '#ffb454' };
+/** The theme's two neutrals. Each hand is outlined in the other's color, so it shows on any video. */
+const LIGHT = '#fbfbfe';
+const DARK = '#12131c';
+const COLORS: Record<Side, { line: string; outline: string }> = {
+  right: { line: LIGHT, outline: DARK },
+  left: { line: DARK, outline: LIGHT },
+};
 
 /** Draws the hands unmirrored. CSS mirrors the canvas together with the video. */
 export function drawHands(canvas: HTMLCanvasElement, { width, height, hands }: HandFrame): void {
@@ -17,20 +23,24 @@ export function drawHands(canvas: HTMLCanvasElement, { width, height, hands }: H
   if (canvas.height !== height) canvas.height = height;
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, width, height);
-  ctx.lineWidth = width / 200;
   for (const { side, points } of hands) {
-    ctx.strokeStyle = ctx.fillStyle = COLORS[side];
+    const { line, outline } = COLORS[side];
     const at = (i: number): [number, number] => [points[i]![0] * width, points[i]![1] * height];
     ctx.beginPath();
     for (const [from, to] of BONES) {
       ctx.moveTo(...at(from));
       ctx.lineTo(...at(to));
     }
-    ctx.stroke();
     for (let i = 0; i < points.length; i++) {
-      ctx.beginPath();
-      ctx.arc(...at(i), width / 130, 0, 2 * Math.PI);
-      ctx.fill();
+      const [x, y] = at(i);
+      ctx.moveTo(x + width / 260, y);
+      ctx.arc(x, y, width / 260, 0, 2 * Math.PI);
     }
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = width / 90;
+    ctx.stroke();
+    ctx.strokeStyle = line;
+    ctx.lineWidth = width / 200;
+    ctx.stroke();
   }
 }

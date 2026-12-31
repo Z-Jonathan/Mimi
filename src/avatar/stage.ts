@@ -44,9 +44,12 @@ export class Stage {
   /** The face of whatever is being played. */
   private face: FaceMotion | null = null;
 
-  /** `onFrame` runs once per display frame, after the avatar has moved. */
-  constructor(canvas: HTMLCanvasElement, onFrame: () => void) {
-    const renderer = new WebGLRenderer({ canvas, antialias: true });
+  /**
+   * `onFrame` runs once per display frame, after the avatar has moved.
+   * With `transparent`, the page shows through behind the avatar.
+   */
+  constructor(canvas: HTMLCanvasElement, onFrame: () => void, options: { transparent?: boolean } = {}) {
+    const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: options.transparent ?? false });
     renderer.setPixelRatio(window.devicePixelRatio);
     renderer.outputColorSpace = SRGBColorSpace;
 
