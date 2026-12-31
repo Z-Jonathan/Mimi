@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Mimi: a 3D avatar that answers in ASL</title>
     <meta name="description" content="Fingerspell to your camera or type in English. Mimi, a 3D avatar, signs a reply in American Sign Language." />
+    <link rel="preload" href="/fonts/Oxanium.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/Inter.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/PaperMono.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/src/theme.css" />
     <link rel="stylesheet" href="/src/landing/style.css" />
@@ -26,7 +28,7 @@
       <div class="dark">
         <section class="hero">
           <h1>Mimi answers you in ASL.</h1>
-          <p class="pitch">Mimi is a 3D avatar that replies in American Sign Language.</p>
+          <p class="pitch">The avatar that replies in American Sign Language.</p>
           <div class="hand">
             <p id="hand-text" class="sr-only">A hand spells HELLO in the ASL alphabet, then any name you type.</p>
             <canvas id="hand-canvas" aria-hidden="true"></canvas>
@@ -37,18 +39,17 @@
               <button id="playback" class="text-button" type="button" hidden></button>
             </div>
             <p id="spelled" class="sr-only" role="status"></p>
-            <p class="draft">Draft handshapes, not yet checked by a fluent signer.</p>
           </div>
           <!-- The input has no name attribute, so what is typed can never end up in the address bar. -->
           <form id="name-form" novalidate>
             <label for="name">Type your name</label>
             <div class="field">
               <input id="name" type="text" autocomplete="given-name" autocapitalize="words" spellcheck="false" aria-describedby="name-problem" />
-              <button type="submit">Spell it</button>
+              <button type="submit"><span>Spell it</span></button>
             </div>
             <p id="name-problem" role="alert"></p>
           </form>
-          <a class="button" href="/app.html">Try Mimi</a>
+          <a class="button" href="/app.html"><span>Try Mimi</span></a>
         </section>
 
         <section class="meet">

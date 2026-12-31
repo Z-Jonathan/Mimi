@@ -30,7 +30,7 @@ export function pixelHover(button: HTMLElement): void {
 
   function draw(): void {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = getComputedStyle(button).getPropertyValue('--ink');
+    ctx.fillStyle = getComputedStyle(button).getPropertyValue('--fill');
     for (const { x, y, at } of cells) if (progress > 0 && at <= progress) ctx.fillRect(x, y, CELL, CELL);
   }
 

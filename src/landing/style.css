@@ -2,6 +2,14 @@
   font-family: 'Paper Mono'; src: url('/fonts/PaperMono.woff2') format('woff2');
   font-weight: 100 800; font-display: swap;
 }
+@font-face {
+  font-family: 'Oxanium'; src: url('/fonts/Oxanium.woff2') format('woff2');
+  font-weight: 200 800; font-display: swap;
+}
+@font-face {
+  font-family: 'Inter'; src: url('/fonts/Inter.woff2') format('woff2');
+  font-weight: 100 900; font-display: swap;
+}
 :root {
   /* The page grid. Every row of the page uses it, and so does the G-key overlay (gridOverlay.ts). */
   --columns: 12;
@@ -23,6 +31,9 @@
 
   /* The only three text sizes. Body text and labels tell headings, buttons and links apart by weight and colour. */
   --font: system-ui, sans-serif;
+  /* For the headline, and for the line under it. */
+  --font-headline: 'Oxanium', system-ui, sans-serif;
+  --font-pitch: 'Inter', system-ui, sans-serif;
   /* For the nav and the buttons. */
   --font-nav: 400 1rem/1.5 'Paper Mono', ui-monospace, Menlo, monospace;
   --text-headline: clamp(2.25rem, 0.75rem + 5.2vw, 5.5rem);
@@ -58,8 +69,8 @@ h1, h2, h3 { font-size: inherit; font-weight: 700; }
 /* The only large text on the page. */
 /* The negative margin cancels the blank space built into the "M", so the letter itself sits on the column line. */
 h1 {
-  margin-left: -0.035em; font-size: var(--text-headline);
-  line-height: 1.05; letter-spacing: -0.03em; text-wrap: balance;
+  margin-left: -0.082em; font-family: var(--font-headline); font-size: var(--text-headline);
+  line-height: 1.05; letter-spacing: -0.033em; text-wrap: balance;
 }
 a { color: inherit; text-underline-offset: 0.25em; }
 
@@ -96,12 +107,13 @@ nav a:is(:hover, :focus-visible) img { animation: raise 0.35s cubic-bezier(0.2, 
   color: var(--ink); font: var(--font-nav); text-decoration: none; white-space: nowrap;
 }
 .try:focus-visible, .button:focus-visible { border-radius: 0; }
-/* pixelHover.ts fills the canvas with --ink. The label turns dark wherever the fill is behind it. */
-.try { grid-column: 11 / -1; justify-self: end; position: relative; isolation: isolate; }
-.try canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.try span { position: relative; mix-blend-mode: difference; }
-.button { padding: 11px var(--space-4); background: var(--ink); color: var(--ground); font-weight: 500; }
-.button:hover { background: var(--ground); color: var(--ink); }
+.try { grid-column: 11 / -1; justify-self: end; }
+.button { padding: 11px var(--space-4); background: var(--ink); font-weight: 500; }
+/* pixelHover.ts fills the canvas with --fill. The label is always --ink, and turns dark wherever something light is behind it. */
+.try, .button, .field button { --fill: var(--ink); position: relative; isolation: isolate; }
+.button { --fill: var(--ground); }
+:is(.try, .button, .field button) canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+:is(.try, .button, .field button) span { position: relative; mix-blend-mode: difference; }
 
 /* The dark band starts behind the header. Both have the same background, so at the top of the page they look like one. */
 main > .dark { margin-top: calc(-1 * var(--header)); padding-bottom: var(--space-5); }
@@ -124,16 +136,17 @@ main > .dark { margin-top: calc(-1 * var(--header)); padding-bottom: var(--space
 }
 .hero > * { grid-column: 1 / span 6; }
 .hero h1 { grid-row: 2; }
-.pitch { grid-row: 3; margin-top: var(--space-4); color: var(--soft); }
+.pitch { grid-row: 3; margin-top: var(--space-4); color: var(--soft); font-family: var(--font-pitch); letter-spacing: -0.006em; }
 #name-form { grid-row: 4; margin-top: var(--space-5); }
 .hero .button { grid-row: 5; justify-self: start; margin-top: var(--space-3); }
 .hand { grid-column: 7 / -1; grid-row: 1 / -1; align-self: center; min-width: 0; text-align: center; }
 
 #hand-canvas { display: block; width: 100%; height: min(62svh, 580px); pointer-events: none; }
 #hand-picture { display: block; width: 100%; height: min(62svh, 580px); object-fit: contain; }
-#hand-picture[hidden], .no-hand :is(#hand-canvas, #hand-text, .beside, .draft, #name-form) { display: none; }
+#hand-picture[hidden], .no-hand :is(#hand-canvas, #hand-text, .beside, #name-form) { display: none; }
 #no-hand { margin-inline: auto; color: var(--soft); }
-.beside { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); min-height: 92px; }
+/* The bottom margin only holds the layout: it keeps the hand a little above the middle. */
+.beside { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); min-height: 92px; margin-bottom: 21.6px; }
 /* Sixteen letters and a few gaps fit on one line, also on a phone. */
 #word {
   display: flex; max-width: none; color: var(--soft);
@@ -143,7 +156,6 @@ main > .dark { margin-top: calc(-1 * var(--header)); padding-bottom: var(--space
 #word .gap { width: 0.6em; }
 #word .now { color: var(--hand-thumb); border-color: currentColor; }
 #word[data-state='done'] { color: var(--ink); }
-.draft { max-width: none; font-size: var(--text-label); color: var(--soft); }
 .text-button {
   padding: 0; border: 0; background: none; color: var(--accent);
   font: inherit; font-size: var(--text-label); text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer;
@@ -161,7 +173,6 @@ main > .dark { margin-top: calc(-1 * var(--header)); padding-bottom: var(--space
   padding: 11px var(--space-4); border: 1px solid var(--ink); background: var(--ground); color: var(--ink);
   font: var(--font-nav); white-space: nowrap; cursor: pointer;
 }
-.field button:hover { background: var(--ink); color: var(--ground); }
 .field :focus-visible { z-index: 1; border-radius: 0; }
 /* Keeps a line free, so a message doesn't move the page. */
 #name-problem { min-height: 1.5em; margin-top: var(--space-2); font-size: var(--text-label); }
@@ -216,8 +227,7 @@ footer a + a { grid-column: 7 / -1; }
   .pitch { order: 3; margin-top: var(--space-2); }
   .hero .button { order: 4; }
   #hand-canvas, #hand-picture { height: clamp(180px, 34svh, 320px); }
-  .beside { min-height: 64px; gap: 0; }
-  .draft { font-size: 0.8rem; }
+  .beside { min-height: 64px; margin-bottom: 19.2px; gap: 0; }
   .field { max-width: none; }
   header { row-gap: var(--space-2); }
   /* One column each, with the hand above its label. */

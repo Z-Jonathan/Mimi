@@ -78,6 +78,22 @@ For each one: name, source, license, whether it may be redistributed, and where 
 - **Redistribution allowed:** yes, with the copyright and license notice, but the font may not be sold on its own.
 - **Files:** `public/fonts/PaperMono.woff2`, unchanged, and its license, `public/fonts/PaperMono-OFL.txt`.
 
+### Oxanium
+
+- **Authors:** The Oxanium Project Authors (https://github.com/sevmeyer/oxanium), copyright 2019
+- **Source:** Google Fonts, `Oxanium:wght@200..800`, v21, the Latin subset
+- **License:** SIL Open Font License 1.1 (checked 2026-12-30)
+- **Redistribution allowed:** yes, with the copyright and license notice, but the font may not be sold on its own.
+- **Files:** `public/fonts/Oxanium.woff2`, unchanged, and its license, `public/fonts/Oxanium-OFL.txt`.
+
+### Inter
+
+- **Authors:** The Inter Project Authors (https://github.com/rsms/inter), copyright 2020
+- **Source:** Google Fonts, `Inter:wght@100..900`, v21, the Latin subset
+- **License:** SIL Open Font License 1.1 (checked 2026-12-30)
+- **Redistribution allowed:** yes, with the copyright and license notice, but the font may not be sold on its own.
+- **Files:** `public/fonts/Inter.woff2`, unchanged, and its license, `public/fonts/Inter-OFL.txt`.
+
 ## Body models
 
 _None used yet._ SMPL-X/MANO model files need registration and have their own non-commercial license.

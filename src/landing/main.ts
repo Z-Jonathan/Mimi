@@ -1,7 +1,7 @@
 import { pixelHover } from './pixelHover';
 import { startSpeller } from './speller';
 
-pixelHover(document.querySelector<HTMLElement>('.try')!);
+for (const button of document.querySelectorAll<HTMLElement>('.try, .field button, .button')) pixelHover(button);
 startSpeller(document.querySelector<HTMLElement>('.hero')!);
 
 // The avatar is a 27 MB download. It waits until the visitor scrolls near it, and visitors who
